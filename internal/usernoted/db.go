@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"net/url"
-	"os"
 	"path/filepath"
 
 	_ "modernc.org/sqlite" // registers the pure Go "sqlite" driver
@@ -24,13 +23,10 @@ type App struct {
 	Records    int64  // stored notifications
 }
 
-// DefaultPath returns where macOS keeps the current user's database.
-func DefaultPath() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("locate usernoted database: %w", err)
-	}
-	return filepath.Join(home, "Library/Group Containers/group.com.apple.usernoted/db2/db"), nil
+// DefaultPath returns where macOS keeps the database of the user with this
+// home directory.
+func DefaultPath(home string) string {
+	return filepath.Join(home, "Library/Group Containers/group.com.apple.usernoted/db2/db")
 }
 
 // Open opens an existing database read-only. For the live database, the

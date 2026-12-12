@@ -428,11 +428,11 @@ func TestLive(t *testing.T) {
 	if os.Getenv("NOTIF_AUDIT_LIVE") != "1" {
 		t.Skip("set NOTIF_AUDIT_LIVE=1 to read the live database")
 	}
-	path, err := usernoted.DefaultPath()
+	home, err := os.UserHomeDir()
 	if err != nil {
 		t.Fatal(err)
 	}
-	db := open(t, path)
+	db := open(t, usernoted.DefaultPath(home))
 	apps, err := db.Apps(t.Context())
 	if err != nil {
 		t.Fatal(err)

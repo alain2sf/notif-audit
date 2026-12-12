@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,6 +34,12 @@ func (nothing) Apps(_ context.Context, ids []string) (locate.Results, error) {
 // run runs the command as on a Mac with this build, and returns what it prints.
 func run(t *testing.T, build string, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
+	return runWith(t, t.Context(), build, nil, args...)
+}
+
+// runWith runs the command with this input, on a terminal if it is not nil.
+func runWith(t *testing.T, ctx context.Context, build string, stdin io.Reader, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
 	var out, errOut bytes.Buffer
 	p := program{
 		build: func(context.Context) (string, error) {
@@ -41,11 +48,15 @@ func run(t *testing.T, build string, args ...string) (code int, stdout, stderr s
 			}
 			return build, nil
 		},
-		locator: nothing{},
-		stdout:  &out,
-		stderr:  &errOut,
+		home:        t.TempDir(), // never the real one
+		locator:     nothing{},
+		restart:     func(context.Context) error { t.Error("restart of the live services"); return nil },
+		stdin:       stdin,
+		interactive: stdin != nil,
+		stdout:      &out,
+		stderr:      &errOut,
 	}
-	code = p.run(t.Context(), args)
+	code = p.run(ctx, args)
 	return code, out.String(), errOut.String()
 }
 
@@ -81,7 +92,12 @@ func TestArguments(t *testing.T) {
 	}{
 		"help":           {[]string{"--help"}, exitOK, "Usage: notif-audit", ""},
 		"version":        {[]string{"--version"}, exitOK, "notif-audit " + Version, ""},
-		"unknown option": {[]string{"--prune"}, exitUsage, "", "not defined"},
+		"unknown option": {[]string{"--force"}, exitUsage, "", "not defined"},
+		"both changes":   {[]string{"--prune", "--undo"}, exitUsage, "", "exclude each other"},
+		"prune as JSON":  {[]string{"--prune", "--json"}, exitUsage, "", "for the report only"},
+		"one live store": {[]string{"--prune", "--db", "x", "--backup-dir", "y"}, exitUsage, "", "never one copy and one live store"},
+		"no backup dir":  {[]string{"--undo", "--db", "x", "--ncprefs", "y"}, exitUsage, "", "needs --backup-dir"},
+		"no terminal":    {[]string{"--prune"}, exitError, "", "need a terminal"},
 		"extra argument": {[]string{"x\x1b"}, exitUsage, "", `unexpected argument`},
 		"missing value":  {[]string{"--db"}, exitUsage, "", "needs an argument"},
 	}

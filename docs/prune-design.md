@@ -1,7 +1,7 @@
 # Design: removing entries (`--prune`) and undoing it (`--undo`)
 
-Status: **approved by the owner on 2026-12-12**, to be built and tested on files and copies. Each live step
-still needs its own explicit yes.
+Status: **approved by the owner on 2026-12-12**, built, and tested on files and on copies of the real
+stores. The live tests are not done: each one still needs its own explicit yes.
 
 ## Goal
 

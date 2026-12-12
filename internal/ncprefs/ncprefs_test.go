@@ -62,13 +62,19 @@ func mustEntries(t testing.TB, d *ncprefs.Document) []ncprefs.Entry {
 	return e
 }
 
+// copyOf decodes the fixture into raw values.
+func copyOf(t testing.TB, root *map[string]any) {
+	t.Helper()
+	if _, err := plist.Unmarshal(fixture(t), root); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // edited returns the fixture after a change to its raw values.
 func edited(t testing.TB, edit func(root map[string]any)) *ncprefs.Document {
 	t.Helper()
 	var root map[string]any
-	if _, err := plist.Unmarshal(fixture(t), &root); err != nil {
-		t.Fatal(err)
-	}
+	copyOf(t, &root)
 	edit(root)
 	data, err := plist.Marshal(root, plist.XMLFormat)
 	if err != nil {
@@ -346,7 +352,7 @@ func TestLive(t *testing.T) {
 	if os.Getenv("NOTIF_AUDIT_LIVE") != "1" {
 		t.Skip("set NOTIF_AUDIT_LIVE=1 to read the live domain")
 	}
-	d, err := ncprefs.Load(t.Context())
+	d, err := ncprefs.Live().Load(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

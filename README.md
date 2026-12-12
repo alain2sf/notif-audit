@@ -2,15 +2,20 @@
 
 > Finds macOS notification entries (System Settings → Notifications) whose app or binary no longer exists, and removes them safely.
 
-**Status: in development.** The report works and changes nothing. Removing entries is not implemented
-yet.
+**Status: in development.** The report works. Removing and undoing are tested on files and copies, but
+**not yet on a live Mac**: do not use `--prune` without the file options for now.
 
 ```bash
 make build
 bin/notif-audit          # entries that need attention
 bin/notif-audit --all    # every entry
 bin/notif-audit --json   # the complete report, for other programs
+bin/notif-audit --prune  # choose entries to remove: asks, backs up, removes, checks
+bin/notif-audit --undo   # put back what the last --prune removed
 ```
+
+Backups are in `~/Library/Application Support/notif-audit/backups`. They contain the text of stored
+notifications and are never deleted automatically.
 
 Check the report before you act on it: an app on a disk that is not connected can look missing.
 

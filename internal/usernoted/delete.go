@@ -2,8 +2,10 @@ package usernoted
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 )
 
@@ -74,70 +76,97 @@ func (v *Verified) Delete(ctx context.Context, backup *Backup, apps []App) (Coun
 }
 
 func (v *Verified) delete(ctx context.Context, apps []App) (Counts, error) {
-	conn, err := connect(ctx, v.db.path, "rw")
-	if err != nil {
-		return Counts{}, err
-	}
-	defer conn.Close()
-	tx, err := conn.BeginTx(ctx, nil)
-	if err != nil {
-		return Counts{}, err
-	}
-	defer func() { _ = tx.Rollback() }() // does nothing after a commit
-
-	if err := v.layout.check(ctx, tx); err != nil {
-		return Counts{}, err
-	}
-	current, err := readApps(ctx, tx)
-	if err != nil {
-		return Counts{}, err
-	}
-	before, err := count(ctx, tx, countAll)
-	if err != nil {
-		return Counts{}, err
-	}
-
 	var deleted Counts
-	for _, app := range apps {
-		if !slices.Contains(current, app) {
-			return Counts{}, fmt.Errorf("%w: app %d (%q)", ErrChanged, app.ID, app.Identifier)
-		}
-		rows, err := count(ctx, tx, countOfApp, app.ID)
+	err := v.change(ctx, "", func(tx *sql.Tx) error {
+		current, err := readApps(ctx, tx)
 		if err != nil {
-			return Counts{}, err
+			return err
 		}
-		// The trigger app_deleted, part of the verified schema, deletes the
-		// rows of the other tables. An app given twice deletes no row here.
-		res, err := tx.ExecContext(ctx, "DELETE FROM app WHERE app_id = ?", app.ID)
+		before, err := count(ctx, tx, countAll)
 		if err != nil {
-			return Counts{}, err
+			return err
 		}
-		n, err := res.RowsAffected()
+		for _, app := range apps {
+			if !slices.Contains(current, app) {
+				return fmt.Errorf("%w: app %d (%q)", ErrChanged, app.ID, app.Identifier)
+			}
+			rows, err := deleteApp(ctx, tx, app.ID)
+			if err != nil {
+				return fmt.Errorf("app %d: %w", app.ID, err)
+			}
+			deleted = deleted.plus(rows)
+		}
+		after, err := count(ctx, tx, countAll)
 		if err != nil {
-			return Counts{}, err
+			return err
 		}
-		if n != 1 {
-			return Counts{}, fmt.Errorf("app %d: deleted %d rows, want 1", app.ID, n)
+		if after.plus(deleted) != before {
+			return fmt.Errorf("unexpected row counts: before %+v, after %+v, deleted %+v", before, after, deleted)
 		}
-		left, err := count(ctx, tx, countOfApp, app.ID)
-		if err != nil {
-			return Counts{}, err
-		}
-		if left != (Counts{}) {
-			return Counts{}, fmt.Errorf("app %d: rows left after deletion: %+v", app.ID, left)
-		}
-		deleted = deleted.plus(rows)
-	}
-
-	after, err := count(ctx, tx, countAll)
+		return nil
+	})
 	if err != nil {
-		return Counts{}, err
-	}
-	if after.plus(deleted) != before {
-		return Counts{}, fmt.Errorf("unexpected row counts: before %+v, after %+v, deleted %+v", before, after, deleted)
-	}
-	if err := tx.Commit(); err != nil {
 		return Counts{}, err
 	}
 	return deleted, nil
+}
+
+// deleteApp deletes one app and returns the rows that went with it.
+func deleteApp(ctx context.Context, tx *sql.Tx, id int64) (Counts, error) {
+	rows, err := count(ctx, tx, countOfApp, id)
+	if err != nil {
+		return Counts{}, err
+	}
+	// The trigger app_deleted, part of the verified schema, deletes the rows of
+	// the other tables. An app given twice deletes no row here.
+	res, err := tx.ExecContext(ctx, "DELETE FROM app WHERE app_id = ?", id)
+	if err != nil {
+		return Counts{}, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return Counts{}, err
+	}
+	if n != 1 {
+		return Counts{}, fmt.Errorf("deleted %d rows, want 1", n)
+	}
+	left, err := count(ctx, tx, countOfApp, id)
+	if err != nil {
+		return Counts{}, err
+	}
+	if left != (Counts{}) {
+		return Counts{}, fmt.Errorf("rows left after deletion: %+v", left)
+	}
+	return rows, nil
+}
+
+// change runs fn in a transaction on the live file, after checking the schema
+// again inside it, and commits if fn succeeds. A saved database can be attached
+// read-only under the name "saved".
+func (v *Verified) change(ctx context.Context, saved string, fn func(*sql.Tx) error) error {
+	conn, err := connect(ctx, v.db.path, "rw") // one connection, so ATTACH stays in force
+	if err != nil {
+		return err
+	}
+	// An error on closing is ignored: after a commit it must not look as if
+	// nothing had changed.
+	defer func() { _ = conn.Close() }()
+	if saved != "" {
+		uri := url.URL{Scheme: "file", Path: saved, RawQuery: "mode=ro"}
+		if _, err := conn.ExecContext(ctx, "ATTACH ? AS saved", uri.String()); err != nil {
+			return err
+		}
+	}
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }() // does nothing after a commit
+	if err := v.layout.check(ctx, tx); err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

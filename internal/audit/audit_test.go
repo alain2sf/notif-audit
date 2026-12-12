@@ -328,7 +328,11 @@ func TestItem(t *testing.T) {
 			status:  audit.StatusBroken, removal: audit.Removal{Preferences: wholeEntry},
 		},
 		"database row without bundle id": {
-			apps: apps(app{1, "", 0}), status: audit.StatusUnknown,
+			apps: apps(app{1, "", 0}), status: audit.StatusBroken,
+			removal: audit.Removal{Apps: []usernoted.App{{ID: 1}}},
+		},
+		"database row without bundle id, with notifications": {
+			apps: apps(app{1, "", 1}), status: audit.StatusUnknown,
 		},
 	}
 	for name, tt := range tests {
@@ -364,7 +368,7 @@ func TestItemsWithoutIDStaySeparate(t *testing.T) {
 	for _, item := range r.Items {
 		got = append(got, item.Status)
 	}
-	if want := []audit.Status{audit.StatusBroken, audit.StatusBroken, audit.StatusUnknown}; !slices.Equal(got, want) {
+	if want := []audit.Status{audit.StatusBroken, audit.StatusBroken, audit.StatusBroken}; !slices.Equal(got, want) {
 		t.Errorf("statuses %q, want %q", got, want)
 	}
 }

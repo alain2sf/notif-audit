@@ -12,7 +12,7 @@ type Status string
 const (
 	StatusMissing     Status = "missing"      // the application is gone
 	StatusStaleSource Status = "stale-source" // the entry stays, a tool recorded in it is gone
-	StatusBroken      Status = "broken"       // preferences entry without a bundle id
+	StatusBroken      Status = "broken"       // without a bundle id
 	StatusUnknown     Status = "unknown"      // not enough evidence, nothing is offered
 	StatusMoved       Status = "moved"        // exists, but not at its recorded path
 	StatusHelper      Status = "helper"       // part of an application that exists
@@ -47,6 +47,9 @@ type Report struct {
 	ReadOnly []string
 	Warnings []string
 	Items    []Item // ordered by status, as in Statuses, then by bundle id
+	// Document is the version of the preferences that the positions in the
+	// items refer to. It is nil if the preferences could not be read.
+	Document *ncprefs.Document
 }
 
 // Store tells how reading one store went.

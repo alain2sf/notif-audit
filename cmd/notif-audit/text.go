@@ -80,28 +80,32 @@ func writeStore(b *bytes.Buffer, name string, s audit.Store, unit string) {
 	fmt.Fprintf(b, "  %-12s %d %s\n", name, s.Count, unit)
 }
 
-func writeItem(b *bytes.Buffer, item audit.Item) {
-	title := item.Name
+// title names an item for a person. It is safe to print.
+func title(item audit.Item) string {
+	t := item.Name
 	if item.ID == "" {
-		title = strings.TrimSpace(title + " (no bundle id)")
+		t = strings.TrimSpace(t + " (no bundle id)")
 	} else if item.ID != item.Name {
-		title += " (" + item.ID + ")"
+		t += " (" + item.ID + ")"
 	}
-	fmt.Fprintf(b, "  %s\n      %s\n", printable(title), printable(item.Reason))
-	if parts := removalParts(item); len(parts) > 0 {
+	return printable(t)
+}
+
+func writeItem(b *bytes.Buffer, item audit.Item) {
+	fmt.Fprintf(b, "  %s\n      %s\n", title(item), printable(item.Reason))
+	if parts := removalParts(item.Removal); len(parts) > 0 {
 		fmt.Fprintf(b, "      Removal would delete: %s.\n", strings.Join(parts, ", "))
 	}
 	b.WriteString("\n")
 }
 
-func removalParts(item audit.Item) []string {
+func removalParts(rm audit.Removal) []string {
 	var parts []string
 	add := func(n int, what string) {
 		if n > 0 {
 			parts = append(parts, plural(n, what))
 		}
 	}
-	rm := item.Removal
 	add(len(rm.Preferences.Entries), "preferences entry")
 	add(len(rm.Preferences.Sources), "source")
 	add(len(rm.Apps), "database app")

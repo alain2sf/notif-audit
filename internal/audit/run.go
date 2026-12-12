@@ -69,6 +69,7 @@ func (r *Report) readPreferences(ctx context.Context, opts Options) ([]ncprefs.E
 		return nil, err
 	}
 	r.Preferences.Count = len(entries)
+	r.Document = doc
 	if _, err := ncprefs.Verify(opts.Build, doc); err != nil {
 		r.ReadOnly = append(r.ReadOnly, err.Error())
 	}

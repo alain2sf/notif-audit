@@ -7,5 +7,6 @@
 // method of Verified only, and the only way to get a Verified is Verify, which
 // checks every key and type against the layout recorded for that macOS build.
 //
-// Nothing in this package writes to the live domain.
+// Writing needs a Verified too, replaces nothing but the entries, and must be
+// checked by the caller by loading the domain again.
 package ncprefs

@@ -16,11 +16,12 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 
 | Part | State |
 |---|---|
-| `internal/ncprefs` | load, parse, layout check, removal on a copy. No live write yet |
-| `internal/usernoted` | list, schema check, backup, transactional delete. Never run against the live database except to read |
+| `internal/ncprefs` | load, layout check, removal, restore, write. Never written to the live domain yet |
+| `internal/usernoted` | list, schema check, backup, transactional delete and restore. Never written to the live database yet |
 | `internal/locate` | path check; lookup in Launch Services, Spotlight and among iPhone apps |
-| `internal/audit` | report with what each removal would delete. Applying it: next |
-| `cmd/notif-audit` | report as text or `--json`. No `--prune` yet |
+| `internal/audit` | report with what each removal would delete |
+| `internal/prune` | removal and undo, tested on files and on copies of the live stores. **Live tests not done** |
+| `cmd/notif-audit` | report as text or `--json`, `--prune`, `--undo` |
 | `gui/` | not started |
 
 ## Commands
@@ -30,6 +31,7 @@ make check    # the done gate: tidy-check, fmt-check, vet, build, go test -race 
 make build    # bin/notif-audit; run it without options for the report (read-only)
 make help     # every target
 NOTIF_AUDIT_LIVE=1 go test -count=1 -run TestLive ./internal/...   # reads the live stores, never writes
+                                       # internal/prune: changes copies of them in a temporary directory
 go test ./internal/ncprefs -run '^$' -fuzz FuzzParse -fuzztime 60s
 ```
 
@@ -60,8 +62,10 @@ cmd/notif-audit/     command-line tool: report, --json, --prune
 internal/ncprefs/    preferences: load, layout check, removal, later write and verify
 internal/usernoted/  database: fingerprint, query, delete in a transaction
 internal/locate/     bundle id → path, existence checks
-internal/audit/      combine both stores into a report, plan removals
-gui/                 Wails app calling internal/audit, as a nested module
+internal/audit/      combine both stores into a report
+internal/prune/      apply a selection to both stores, undo it, backups
+internal/atomicfile/ replace a file in one step
+gui/                 Wails app calling internal/audit and internal/prune, as a nested module
 testdata/<version>-<build>/
 ```
 
@@ -92,6 +96,7 @@ nothing to remove.
 - **`com.apple.*`:** a preferences entry can be Missing only if it records a path. A database row is
   never removed, because nothing there proves that a part of macOS is gone. Decided by the owner.
 - **`_…` ids** are never touched.
+- **No bundle id:** broken, and removable. A database row only if it has no stored notifications.
 - **Stale source:** its path is gone and its file name differs from the entry's own application. Names
   that match are older places of the same application.
 - **iPhone apps:** macOS forwards their notifications and keeps placeholder bundles in
@@ -174,8 +179,8 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 
 ## Next steps
 
-1. `--prune` and `--undo` as in `docs/prune-design.md`, once the owner approves it. No live write without
-   an explicit yes for that step.
+1. The live tests in `docs/prune-design.md`, one at a time. **Never run `--prune` or `--undo` on the live
+   stores without the owner's explicit yes for that step.**
 2. GUI.
 
 ## Deliberate exceptions to the shared rules
