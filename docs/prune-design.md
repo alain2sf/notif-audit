@@ -151,6 +151,9 @@ types carry the safety: a plan can only be made from a report that is not read-o
       after ten seconds, ten minutes, or logging out and in. System Settings did not show the old entries
       of other missing apps either, so it probably hides them: the proof is the data, not the list.
    4. Undo step 3. Is the entry back in System Settings?
+      **Passed on 2026-12-13.** The complete preferences were identical to a copy from just before step 3,
+      order included, and still were ten minutes later. Checked in the data, because System Settings hides
+      this entry. Not covered: undo in the live database.
    5. Remove one app that is in both stores.
 
    Only then offer `--prune` for the whole list.

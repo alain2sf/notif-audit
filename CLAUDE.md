@@ -16,11 +16,11 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 
 | Part | State |
 |---|---|
-| `internal/ncprefs` | load, layout check, removal, restore, write. Written once to the live domain |
+| `internal/ncprefs` | load, layout check, removal, restore, write. Both written once to the live domain |
 | `internal/usernoted` | list, schema check, backup, transactional delete and restore. Delete used once on the live database |
 | `internal/locate` | path check; lookup in Launch Services, Spotlight and among iPhone apps |
 | `internal/audit` | report with what each removal would delete |
-| `internal/prune` | removal and undo, tested on files and on copies of the live stores. **Live tests: 1 to 3 of 5 passed** |
+| `internal/prune` | removal and undo, tested on files and on copies of the live stores. **Live tests: 1 to 4 of 5 passed** |
 | `cmd/notif-audit` | report as text or `--json`, `--prune`, `--undo` |
 | `gui/` | not started |
 
