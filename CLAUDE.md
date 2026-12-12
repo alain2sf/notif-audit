@@ -16,11 +16,11 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 
 | Part | State |
 |---|---|
-| `internal/ncprefs` | load, layout check, removal, restore, write. Both written once to the live domain |
-| `internal/usernoted` | list, schema check, backup, transactional delete and restore. Delete used once on the live database |
+| `internal/ncprefs` | load, layout check, removal, restore, write |
+| `internal/usernoted` | list, schema check, backup, transactional delete and restore |
 | `internal/locate` | path check; lookup in Launch Services, Spotlight and among iPhone apps |
 | `internal/audit` | report with what each removal would delete |
-| `internal/prune` | removal and undo, tested on files and on copies of the live stores. **Live tests: 1 to 4 of 5 passed** |
+| `internal/prune` | removal and undo. All live tests passed on 25G342, and a first real cleanup is done |
 | `cmd/notif-audit` | report as text or `--json`, `--prune`, `--undo` |
 | `gui/` | not started |
 
@@ -59,8 +59,8 @@ Adding a macOS build means capturing its real layout, comparing it, and adding
 
 ```
 cmd/notif-audit/     command-line tool: report, --json, --prune
-internal/ncprefs/    preferences: load, layout check, removal, later write and verify
-internal/usernoted/  database: fingerprint, query, delete in a transaction
+internal/ncprefs/    preferences: load, layout check, removal, restore, write
+internal/usernoted/  database: fingerprint, query, backup, delete and restore in a transaction
 internal/locate/     bundle id → path, existence checks
 internal/audit/      combine both stores into a report
 internal/prune/      apply a selection to both stores, undo it, backups
@@ -100,7 +100,8 @@ nothing to remove.
 - **`com.apple.*`:** a preferences entry can be Missing only if it records a path. A database row is
   never removed, because nothing there proves that a part of macOS is gone. Decided by the owner.
 - **`_…` ids** are never touched.
-- **No bundle id:** broken, and removable. A database row only if it has no stored notifications.
+- **No bundle id:** a preferences entry is broken, and removable. A database row is never removed:
+  `usernoted` creates an empty one again when it restarts.
 - **Stale source:** its path is gone and its file name differs from the entry's own application. Names
   that match are older places of the same application.
 - **iPhone apps:** macOS forwards their notifications and keeps placeholder bundles in
@@ -143,8 +144,8 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 - `dbinfo` on 25G342: `version` 19, `compatibleVersion` 17. Its `build` differs from the running macOS
   build, so never use it as the build check.
 - Back up through SQLite (`VACUUM INTO`), not by copying files: `usernoted` keeps the database open.
-- A deleted app did not return after a normal restart of `usernoted`, nor after the next login (live test
-  2, one app). Not known yet: whether that also holds for an app that is in the preferences too.
+- Deleted apps did not return after a normal restart of `usernoted`, nor after the next login, also when
+  they were in both stores (live tests 2 and 5).
 
 ## Test data
 
@@ -185,9 +186,10 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 
 ## Next steps
 
-1. The live tests in `docs/prune-design.md`, one at a time. **Never run `--prune` or `--undo` on the live
-   stores without the owner's explicit yes for that step.**
-2. GUI.
+1. GUI.
+
+**Never run `--prune` or `--undo` on the live stores without the owner's explicit yes for that run.** For
+tests, use copies with `--ncprefs`, `--db` and `--backup-dir`.
 
 ## Deliberate exceptions to the shared rules
 

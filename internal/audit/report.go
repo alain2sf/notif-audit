@@ -12,12 +12,12 @@ type Status string
 const (
 	StatusMissing     Status = "missing"      // the application is gone
 	StatusStaleSource Status = "stale-source" // the entry stays, a tool recorded in it is gone
-	StatusBroken      Status = "broken"       // without a bundle id
+	StatusBroken      Status = "broken"       // preferences entry without a bundle id
 	StatusUnknown     Status = "unknown"      // not enough evidence, nothing is offered
 	StatusMoved       Status = "moved"        // exists, but not at its recorded path
 	StatusHelper      Status = "helper"       // part of an application that exists
 	StatusPhone       Status = "iphone"       // application of the user's iPhone, not of this Mac
-	StatusSystem      Status = "system"       // belongs to macOS or a web site, nothing to check
+	StatusSystem      Status = "system"       // belongs to macOS or a web site, never removed
 	StatusOK          Status = "ok"
 )
 

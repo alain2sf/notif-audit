@@ -225,14 +225,14 @@ func TestApplyAndUndo(t *testing.T) {
 	original := w.state()
 	res := w.apply()
 
-	if want := (usernoted.Counts{App: 3, Record: 2, Delivered: 1}); res.Deleted != want {
+	if want := (usernoted.Counts{App: 2, Record: 2, Delivered: 1}); res.Deleted != want {
 		t.Errorf("deleted %+v, want %+v", res.Deleted, want)
 	}
 	if res.Returned != nil || res.CheckErr != nil {
 		t.Errorf("returned %q, check error %v", res.Returned, res.CheckErr)
 	}
 	after := w.state()
-	if want := []string{"app 4 com.apple.finder <nil>", "record 12 4 three", "delivered 4 [2] 0"}; !slices.Equal(after.rows, want) {
+	if want := []string{"app 2  <nil>", "app 4 com.apple.finder <nil>", "record 12 4 three", "delivered 4 [2] 0"}; !slices.Equal(after.rows, want) {
 		t.Errorf("database holds %q, want %q", after.rows, want)
 	}
 	entries, err := after.prefs.Entries()
@@ -267,7 +267,7 @@ func TestApplyAndUndo(t *testing.T) {
 	}
 
 	last := w.last()
-	if last.Dir != res.Backup || last.State != prune.StateApplied || len(last.Entries) != 5 || len(last.Sources) != 2 || len(last.Apps) != 3 {
+	if last.Dir != res.Backup || last.State != prune.StateApplied || len(last.Entries) != 5 || len(last.Sources) != 2 || len(last.Apps) != 2 {
 		t.Errorf("last removal = %+v", last)
 	}
 	undone, err := w.system.Undo(t.Context(), last)
@@ -592,7 +592,7 @@ func TestCancel(t *testing.T) {
 		if err != nil || res.CheckErr == nil {
 			t.Fatalf("Apply = %+v, %v, want a completed change that was not checked", res, err)
 		}
-		if got := w.state(); len(got.rows) != 3 || w.last().State != prune.StateApplied {
+		if got := w.state(); len(got.rows) != 4 || w.last().State != prune.StateApplied {
 			t.Errorf("the change is not complete: %q", got.rows)
 		}
 	})
@@ -773,12 +773,18 @@ func TestCopiesOfLiveStores(t *testing.T) {
 		Locator: locate.New(locate.Exec, home), BackupDir: filepath.Join(dir, "backups"),
 	}
 	rows := dump(t, conn)
+	r, err := s.Audit(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(offered(r)) == 0 {
+		t.Skip("the live stores have nothing to remove")
+	}
 	res, err := s.Apply(t.Context(), plan(t, s))
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := s.Audit(t.Context())
-	if err != nil {
+	if r, err = s.Audit(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if len(offered(r)) != 0 || len(r.ReadOnly) != 0 {

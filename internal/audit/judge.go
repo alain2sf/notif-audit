@@ -45,15 +45,13 @@ func (item *Item) set(s Status, reason string) {
 }
 
 func (item *Item) judgeWithoutID() {
-	for _, a := range item.Apps {
-		if a.Records > 0 {
-			item.set(StatusUnknown, "The database row has no bundle id, but it has stored notifications.")
-			return
-		}
+	if len(item.Entries) == 0 {
+		// usernoted creates such a row again as soon as it restarts.
+		item.set(StatusSystem, "A database row without a bundle id. macOS creates it again when it is removed.")
+		return
 	}
-	item.set(StatusBroken, "It has no bundle id, so it belongs to no application.")
+	item.set(StatusBroken, "The entry has no bundle id, so it belongs to no application.")
 	item.selectEntries()
-	item.Removal.Apps = slices.Clone(item.Apps)
 }
 
 func (item *Item) judgePresent() {

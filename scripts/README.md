@@ -2,7 +2,9 @@
 
 Finds macOS notification entries (System Settings → Notifications) whose app or binary no longer exists, and optionally removes them.
 
-macOS has no button to delete an entry from the notification list. Entries for uninstalled apps, deleted command-line tools and moved bundles stay there until you remove them by hand. This script finds them and removes them for you.
+> **Superseded.** This is the first prototype, kept for comparison. Use the Go program in this repository instead: it checks that Apple has not changed the formats before it writes, verifies the result and can undo it. This script does none of that, so use it for reports only, without `--prune`.
+
+macOS has no button to delete an entry from its notification data. Entries for uninstalled apps, deleted command-line tools and moved bundles stay stored there. System Settings may already hide them: on the Mac where this was checked, it showed none of those that were looked for.
 
 Tested against a copy of a macOS Tahoe 26.7 notification preferences file and a mock usernoted database. It has not been run end to end on a live Mac yet, so run it in report mode first.
 

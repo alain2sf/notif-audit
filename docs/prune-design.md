@@ -1,7 +1,7 @@
 # Design: removing entries (`--prune`) and undoing it (`--undo`)
 
-Status: **approved by the owner on 2026-12-12**, built, and tested on files and on copies of the real
-stores. The live tests are not done: each one still needs its own explicit yes.
+Status: **implemented.** Approved by the owner on 2026-12-12. All five live tests passed on 2026-12-13, on one
+Mac with macOS 26.7.3 (25G342), followed by a first real cleanup.
 
 ## Goal
 
@@ -18,8 +18,7 @@ If anything is in doubt, stop before the first write.
 | `app_id` values are reused: after deleting the highest one, the next new app gets it | tested on a copy |
 | Deleted rows can be copied back from a backup, giving a dump identical to the original | tested on a copy |
 | `usernoted` keeps the database open all the time, and launchd restarts it when it exits (`keepalive`) | `lsof`, `launchctl print` |
-| **Not known:** whether `usernoted` keeps apps in memory and writes them back, to either store | needs the live tests below |
-| **Not known:** which processes must restart for System Settings to show the change | needs the live tests below |
+| `usernoted` does not write removed apps back after a normal restart | live tests 2, 3 and 5 |
 
 ## User interface
 
@@ -40,8 +39,9 @@ restarted. The manifest names the stores, so that an undo never mixes them.
 
 ### Rows without a bundle id
 
-A database row without a bundle id belongs to no app. It is reported as broken and can be removed if it has
-no stored notifications. Otherwise it stays unknown.
+A preferences entry without a bundle id is broken and can be removed. A database row without one is never
+offered: it was at first, but when it was removed, `usernoted` had a new, empty one within ten seconds of its
+restart. What makes it do so is not known. The row holds nothing, so it is reported as part of the system.
 
 ## Applying a removal
 
@@ -155,5 +155,20 @@ types carry the safety: a plan can only be made from a report that is not read-o
       order included, and still were ten minutes later. Checked in the data, because System Settings hides
       this entry. Not covered: undo in the live database.
    5. Remove one app that is in both stores.
+      **Passed on 2026-12-13.** Removed, undone and removed again. After the undo, the preferences and every
+      row of the seven database tables were exactly as before. The app had not returned after ten minutes,
+      or after logging out and in.
 
-   Only then offer `--prune` for the whole list.
+   Only then offer `--prune` for the whole list. **Done on 2026-12-13:** 31 items in one run (9 entries, 1
+   source, 26 database apps, 2 stored notifications). Ten minutes later 30 of them were still gone. The
+   exception was the database row without a bundle id, see above.
+
+### What the live tests answered
+
+- A normal stop of `usernoted` is enough. It did not write any removed app back, to either store.
+- Restarting `usernoted` and `NotificationCenter` is enough. No logout is needed.
+- System Settings showed none of the entries of missing apps that were looked for, before or after. The
+  proof of a removal is the data, not the visible list.
+
+Not tested live: a failure in the middle of a change, a notification that arrives during one, and undoing a
+removal of more than one app. The first and the last are covered on files and copies.
