@@ -1,0 +1,149 @@
+# CLAUDE.md — notif-audit
+
+Shared Go rules load from `~/dev/Golang/CLAUDE.md` and are not repeated here. This repository will
+be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignored), never here.
+
+## Project
+
+- **Purpose:** find macOS notification entries (System Settings → Notifications) whose app or binary
+  no longer exists, and remove them safely.
+- **Kind:** command-line tool first, then a Wails GUI on the same packages.
+- **Go version:** 1.27.3 (see `go.mod`). Module path: `github.com/alain2sf/notif-audit`
+- **Out of scope for review/edits:** `scripts/` is the old shell prototype, kept for comparison. It
+  does not fail closed. Do not extend it.
+
+## Status
+
+| Part | State |
+|---|---|
+| `internal/ncprefs` | load, parse, layout check, removal on a copy. No live write yet |
+| `internal/usernoted` | next: schema captured, no code |
+| `internal/locate`, `internal/audit` | not started |
+| `cmd/notif-audit` | placeholder that exits 1 |
+| `gui/` | not started |
+
+## Commands
+
+```sh
+make check    # the done gate: tidy-check, fmt-check, vet, build, go test -race -count=1
+make build    # bin/notif-audit
+make help     # every target
+NOTIF_AUDIT_LIVE=1 go test -count=1 -run TestLive ./internal/ncprefs   # reads the live domain, never writes
+go test ./internal/ncprefs -run '^$' -fuzz FuzzParse -fuzztime 60s
+```
+
+`make deps` (`go mod tidy`) is the only target that changes `go.mod` or `go.sum`.
+
+## Fail closed (hard requirement)
+
+If there is any doubt that Apple changed an undocumented format, change nothing. Reports are still allowed.
+
+- **Build:** verified layouts are tied to `sw_vers -buildVersion`. Unseen build → read-only.
+- **Preferences:** unknown key, missing required key or wrong type → read-only. A key is optional only
+  if it was absent from a real element.
+- **Database:** hash the normalised `CREATE` statements of `sqlite_master`, **triggers included**, and
+  check `version` and `compatibleVersion` in `dbinfo`. Anything unverified → read-only.
+- **Before writing:** back up, then re-read the live data and stop if it changed since the report.
+- **Preferences write:** `defaults import`, read back, and require exactly the original minus the
+  planned removals. Otherwise restore the backup automatically and say so.
+- **Database write:** one transaction; check the affected rows in every table before committing.
+- If any check fails, never open a file for writing.
+
+Adding a macOS build means capturing its real layout, comparing it, and adding
+`testdata/<version>-<build>/`. Never add a build to a list just to make a check pass.
+
+## Architecture
+
+```
+cmd/notif-audit/     command-line tool: report, --json, --prune
+internal/ncprefs/    preferences: load, layout check, removal, later write and verify
+internal/usernoted/  database: fingerprint, query, delete in a transaction
+internal/locate/     bundle id → path, existence checks
+internal/audit/      combine both stores into a report, plan removals
+gui/                 Wails app calling internal/audit, as a nested module
+testdata/<version>-<build>/
+```
+
+- **Fail closed through types:** removal is a method of `ncprefs.Verified`, and only `ncprefs.Verify`
+  makes one. Keep the same pattern in `usernoted`.
+- **No cgo in our code:** the Makefile sets `CGO_ENABLED=0`. Wails needs cgo, hence the nested module.
+- **Approved modules:** `howett.net/plist` and `modernc.org/sqlite` (with what they require). Any other
+  needs approval.
+- **Bundle id → path:** one `osascript -l JavaScript` call to
+  `NSWorkspace.URLForApplicationWithBundleIdentifier` for all ids, returning JSON. Do not parse
+  `lsregister -dump`.
+- `defaults`, `mdfind` and `killall` run through `os/exec`.
+
+## Store 1: `com.apple.ncprefs`
+
+Checked on 26.7.3 (25G342). The exact layout is `internal/ncprefs/layout.go`.
+
+- Read with `defaults export com.apple.ncprefs -`: the file on disk can be older than what `cfprefsd`
+  holds. Write with `defaults import`, so that its cache does not undo the change.
+- `bundle-id` prefixes `_SYSTEM_CENTER_:` and `_WEB_CENTER_:` (Safari web push) have no path.
+- A tool without its own bundle is recorded in the `src` list of the app that launched it, often
+  Finder or Terminal. Remove only that `src` item, never the parent entry.
+- `src` paths under `/private/var/folders/` are temporary wrappers (iOS apps). Ignore them.
+- Chromium apps have two entries, the app and `<id>.framework.AlertNotificationService`. Not duplicates.
+- An entry with an empty `bundle-id` is broken and can be removed.
+
+## Store 2: the usernoted database
+
+`~/Library/Group Containers/group.com.apple.usernoted/db2/db` (SQLite, WAL mode). The terminal or the
+app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-schema.sql`.
+
+- `app.app_id` is the primary key; `app.identifier` holds lowercased bundle ids.
+- The trigger `app_deleted` deletes the app's rows from `record`, `requests`, `delivered`, `displayed`,
+  `snoozed` and `categories`. Delete the `app` row, then check all seven tables. Rows removed by a
+  trigger are not in the statement's affected-row count.
+- `dbinfo` on 25G342: `version` 19, `compatibleVersion` 17. Its `build` differs from the running macOS
+  build, so never use it as the build check.
+- Back up through SQLite, not by copying files: `usernoted` keeps the database open.
+
+## Test data
+
+- `ncprefs-synthetic.plist`: invented entries with the real structure. Tests use this one.
+- `com.apple.ncprefs.plist`: a real capture, personal, git-ignored. `TestRealCapture` skips without it.
+- Never commit a real capture or a database with rows.
+
+## Security model
+
+- **Input:** the output of `defaults`, the usernoted database and, later, files named on the command
+  line. All belong to the current user. Bundle ids and paths inside are chosen by other apps: treat
+  them as untrusted text (no shell, parameterised SQL, escape control characters when printing).
+- **Accepted limit:** a crafted binary plist with shared references can make the decoder very slow, and
+  a duplicate dictionary key keeps its last value. The preferences service produces neither.
+- **Privileges:** runs as the user, never with `sudo`. Full Disk Access is inherited from the terminal.
+- **Never log or print:** push tokens, and notification contents (`record.data`). Layout errors name
+  keys and types, not values.
+
+## GUI (agreed direction)
+
+- **Wails** calling the Go packages directly; Svelte with plain CSS variables, no component library.
+  Check the state of v2 and v3 before choosing. The owner installs the Wails tooling.
+- **Layout:** see-through title bar, three panes.
+  - **Sidebar:** filters "Needs attention" (default), "All entries", "Helpers"; counts for Missing app,
+    Stale source, Broken; a safety card: green "Formats verified · macOS <build>" or amber
+    "Read-only: <reason>". In read-only mode an explanation replaces the checkboxes and Apply.
+  - **List:** icon, name, bundle id or source in monospace, status pill, checkbox. Helpers are dimmed
+    and cannot be selected.
+  - **Detail:** the stores the entry is in, each check with a tick or cross (path, Spotlight, Launch
+    Services), and exactly what removal deletes, such as the number of stored notifications.
+- **Flow:** stage → review → apply → verify. The bottom bar shows "N changes staged" and "Review
+  changes". The review sheet lists removals in plain words, the backup location and one Apply button.
+  The results view shows each step, with "Undo last change".
+- **Look:** close to native. System font, automatic light/dark, rounded pills. Red = missing or broken,
+  amber = stale source, grey = helper or OK; colour only for meaning.
+- **Keyboard:** ⌘R rescan, ⌘F search, Space toggles a row, ⌘⏎ opens review.
+- **Icons:** PNG, through the same `osascript`/`NSWorkspace` call.
+
+## Next steps
+
+1. `internal/usernoted`: fingerprint, query, transactional delete, on a database built from the schema.
+2. `internal/locate`, `internal/audit`, then the report and `--json`. Compare with the shell prototype.
+3. Preferences write with read-back and restore, then `--prune`. Test on copies first.
+4. GUI.
+
+## Deliberate exceptions to the shared rules
+
+None.
