@@ -147,6 +147,9 @@ types carry the safety: a plan can only be made from a report that is not read-o
       deleted, and both stores were otherwise unchanged. The app had not returned after ten seconds, after
       ten minutes, or after logging out and in.
    3. Remove one entry that is only in the preferences. Same checks, and look at System Settings.
+      **Passed on 2026-12-13.** macOS accepted the import, and only that entry went. It had not returned
+      after ten seconds, ten minutes, or logging out and in. System Settings did not show the old entries
+      of other missing apps either, so it probably hides them: the proof is the data, not the list.
    4. Undo step 3. Is the entry back in System Settings?
    5. Remove one app that is in both stores.
 

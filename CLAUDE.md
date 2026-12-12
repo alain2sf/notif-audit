@@ -16,11 +16,11 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 
 | Part | State |
 |---|---|
-| `internal/ncprefs` | load, layout check, removal, restore, write. Never written to the live domain yet |
+| `internal/ncprefs` | load, layout check, removal, restore, write. Written once to the live domain |
 | `internal/usernoted` | list, schema check, backup, transactional delete and restore. Delete used once on the live database |
 | `internal/locate` | path check; lookup in Launch Services, Spotlight and among iPhone apps |
 | `internal/audit` | report with what each removal would delete |
-| `internal/prune` | removal and undo, tested on files and on copies of the live stores. **Live tests: 1 and 2 of 5 passed** |
+| `internal/prune` | removal and undo, tested on files and on copies of the live stores. **Live tests: 1 to 3 of 5 passed** |
 | `cmd/notif-audit` | report as text or `--json`, `--prune`, `--undo` |
 | `gui/` | not started |
 
@@ -125,6 +125,8 @@ Checked on 26.7.3 (25G342). The exact layout is `internal/ncprefs/layout.go`.
 - `src` paths under `/private/var/folders/` are temporary wrappers (iOS apps). Ignore them.
 - Chromium apps have two entries, the app and `<id>.framework.AlertNotificationService`. Not duplicates.
 - An entry with an empty `bundle-id` is broken and can be removed.
+- System Settings showed none of the eight missing apps looked for (live test 3), although their entries
+  were here. Removing such entries is housekeeping; do not expect the visible list to change.
 - Chromium helpers live in a versioned folder, so after an update both their `path` and their `src` path
   are missing although the helper exists. Look the id up before calling either stale.
 - The database lowercases ids and this store does not: match entries of the two stores ignoring case.
