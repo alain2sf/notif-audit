@@ -1,7 +1,9 @@
 # CLAUDE.md — notif-audit
 
-Shared Go rules load from `~/dev/Golang/CLAUDE.md` and are not repeated here. This repository will
-be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignored), never here.
+Working notes for Claude Code. People should start with `README.md` and `docs/`.
+
+The owner's shared Go rules load from `~/dev/Golang/CLAUDE.md`, which is not in this repository. This repository
+is **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignored), never here.
 
 ## Project
 
@@ -9,8 +11,8 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
   no longer exists, and remove them safely.
 - **Kind:** command-line tool first, then a Wails GUI on the same packages.
 - **Go version:** 1.27.3 (see `go.mod`). Module path: `github.com/alain2sf/notif-audit`
-- **Out of scope for review/edits:** `scripts/` is the old shell prototype, kept for comparison. It
-  does not fail closed. Do not extend it.
+- **Documentation:** `docs/usage.md`, `docs/how-it-works.md`, `docs/development.md`, `docs/prune-design.md`.
+  Update them, and the README, in the same change as the behaviour they describe.
 
 ## Status
 

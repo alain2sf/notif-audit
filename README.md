@@ -1,72 +1,93 @@
 # notif-audit
 
-> Finds macOS notification entries (System Settings → Notifications) whose app or binary no longer exists, and removes them safely.
+> Finds macOS notification entries whose app or tool no longer exists, and removes the ones you choose.
 
-macOS keeps the notification settings of apps after you uninstall them. This tool finds those leftovers, shows
-the evidence for each one, and removes the ones you choose.
+macOS keeps the notification settings of apps after you uninstall them. This command-line tool finds those
+leftovers, shows the evidence for each one, and can remove them and put them back.
 
 This is housekeeping of stored data. System Settings may already hide the entries of missing apps, so do not
 expect the list you see there to change.
 
-**Status:** the command-line tool works. Removing and undoing were tested live on **one Mac, with macOS 26.7.3
-(build 25G342)**. The formats are not documented by Apple, so on any other build the tool only reports and
-refuses to change anything. Use it at your own risk. A graphical interface is planned.
+## Status
+
+The tool works, but removing and undoing were tested live on **one Mac, with macOS 26.7.3 (build 25G342)**.
+Apple does not document these formats, so on **any other build the tool only reports** and refuses to change
+anything. [Adding a build](docs/development.md#add-a-macos-build) is possible. A graphical interface is planned.
+
+Use it at your own risk.
+
+## Example
+
+```
+$ notif-audit
+== Missing app
+
+  Example Editor (com.example.editor)
+      Gone from its recorded path, and not found anywhere else.
+      Removal would delete: 1 preferences entry, 1 database app.
+
+== Stale source
+
+  Finder (com.apple.finder)
+      The entry is kept, but this no longer exists: /opt/example/bin/removed-tool.
+      Removal would delete: 1 source.
+
+== Summary
+
+  Preferences  114 entries
+  Database     157 apps
+  Missing app  1
+  Stale source 1
+  Helper       5
+  System       43
+  OK           107
+
+Formats verified for macOS build 25G342.
+Apps on a disk that is not connected can look missing: connect it and run this again.
+2 items could be removed. Nothing was changed.
+```
+
+## Install
+
+You need macOS and Go 1.27.3 or newer.
 
 ```bash
-make build
-bin/notif-audit          # entries that need attention
-bin/notif-audit --all    # every entry
-bin/notif-audit --json   # the complete report, for other programs
-bin/notif-audit --prune  # choose entries to remove: asks, backs up, removes, checks
-bin/notif-audit --undo   # put back what the last --prune removed
+git clone https://github.com/alain2sf/notif-audit.git
+cd notif-audit
+make build        # creates bin/notif-audit
 ```
 
-Backups are in `~/Library/Application Support/notif-audit/backups`. They contain the text of stored
-notifications and are never deleted automatically. `--undo` needs the one of the last removal, and puts back
-everything that this removal deleted.
+Give your terminal **Full Disk Access** in System Settings → Privacy & Security, then restart the terminal.
+Without it, the notification database cannot be read. The tool never needs `sudo`.
 
-Check the report before you act on it: an app on a disk that is not connected can look missing.
-
-## Design in short
-
-- Reads two stores: the `com.apple.ncprefs` preferences and the usernoted database.
-- Fails closed: on a store layout or macOS build that has not been verified, it
-  reports but refuses to change anything.
-- Backs up before writing, then reads the result back and checks it.
-
-## Prerequisites
-
-- macOS, and Go 1.27.3 or newer to build.
-- Full Disk Access for the terminal, to read the usernoted database.
-- Optional, for `make vulncheck`, `make staticcheck` and `make gosec`:
-  `govulncheck`, `staticcheck` and `gosec`.
-
-## Layout
-
-```
-notif-audit/
-├── cmd/notif-audit/        # command-line tool
-├── internal/               # private packages
-├── docs/                   # design of --prune and --undo, with the live test results
-├── scripts/                # old shell prototype, kept for comparison
-├── testdata/<macos-build>/ # store layouts and fixtures per macOS build
-├── go.mod
-└── Makefile
-```
-
-## Getting started
+## Use
 
 ```bash
-make help             # list all targets
-make check            # done gate: tidy-check, fmt-check, vet, build, tests with -race
-make build            # vet + build bin/notif-audit
-make run ARGS="-h"    # go run, passing flags to the program
-make deps             # go mod tidy (the only target that changes go.mod / go.sum)
-make vulncheck        # govulncheck ./... (needs network)
-make clean            # remove artifacts, test cache and bin/
+bin/notif-audit            # what needs attention; changes nothing
+bin/notif-audit --all      # every entry
+bin/notif-audit --json     # the complete report, for other programs
+bin/notif-audit --prune    # choose entries to remove
+bin/notif-audit --undo     # put back what the last --prune removed
 ```
 
-A change is done only when `make check` is clean.
+`--prune` asks about each entry, shows your choice once more, and goes on only if you type `yes`. It makes a
+backup of both stores first, and checks the result afterwards.
+
+## Good to know
+
+- **Check the list before you remove anything.** An app on a disk that is not connected can look missing.
+- **Backups contain the text of stored notifications.** They are in
+  `~/Library/Application Support/notif-audit/backups`, readable only by you, and never deleted automatically.
+- **Nothing is sent anywhere.** The tool makes no network connections.
+
+## Documentation
+
+| Document | Content |
+|---|---|
+| [Usage](docs/usage.md) | every option, what each status means, backups, undo, problems |
+| [How it works](docs/how-it-works.md) | where macOS keeps the data, how a missing app is recognised, safety checks, limits |
+| [Development](docs/development.md) | building, testing, packages, adding a macOS build |
+| [Design of `--prune` and `--undo`](docs/prune-design.md) | decisions, failure handling, live test results |
 
 ## License
 

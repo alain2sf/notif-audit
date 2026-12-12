@@ -109,7 +109,7 @@ database would lose newer notifications, and would do so under a running `userno
 
 `usernoted` may write its memory back when it is asked to stop. Two ways:
 
-- **A. Normal stop:** `killall usernoted NotificationCenter` (what the prototype does). If `usernoted`
+- **A. Normal stop:** `killall usernoted NotificationCenter`. If `usernoted`
   saves on exit, removed entries return.
 - **B. Forced stop:** `SIGKILL`, right after the commit, so that it cannot save. SQLite recovers from
   this by design. What `usernoted` had not saved yet, such as a notification of the last moment, is lost.
