@@ -2,8 +2,8 @@
 
 > Finds macOS notification entries (System Settings → Notifications) whose app or binary no longer exists, and removes them safely.
 
-**Status: in development.** The Go program does nothing yet: only the package that
-reads the preferences exists. The working prototype is the shell script in `scripts/` (see `scripts/README.md`).
+**Status: in development.** The Go program does nothing yet: only the packages
+for the two stores exist. The working prototype is the shell script in `scripts/` (see `scripts/README.md`).
 
 ## Design in short
 

@@ -17,8 +17,9 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 | Part | State |
 |---|---|
 | `internal/ncprefs` | load, parse, layout check, removal on a copy. No live write yet |
-| `internal/usernoted` | next: schema captured, no code |
-| `internal/locate`, `internal/audit` | not started |
+| `internal/usernoted` | list, schema check, backup, transactional delete. Never run against the live database except to read |
+| `internal/locate` | next |
+| `internal/audit` | not started |
 | `cmd/notif-audit` | placeholder that exits 1 |
 | `gui/` | not started |
 
@@ -28,7 +29,7 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 make check    # the done gate: tidy-check, fmt-check, vet, build, go test -race -count=1
 make build    # bin/notif-audit
 make help     # every target
-NOTIF_AUDIT_LIVE=1 go test -count=1 -run TestLive ./internal/ncprefs   # reads the live domain, never writes
+NOTIF_AUDIT_LIVE=1 go test -count=1 -run TestLive ./internal/...   # reads the live stores, never writes
 go test ./internal/ncprefs -run '^$' -fuzz FuzzParse -fuzztime 60s
 ```
 
@@ -65,7 +66,7 @@ testdata/<version>-<build>/
 ```
 
 - **Fail closed through types:** removal is a method of `ncprefs.Verified`, and only `ncprefs.Verify`
-  makes one. Keep the same pattern in `usernoted`.
+  makes one. `usernoted` does the same, and its `Delete` also requires a `Backup` of the same database.
 - **No cgo in our code:** the Makefile sets `CGO_ENABLED=0`. Wails needs cgo, hence the nested module.
 - **Approved modules:** `howett.net/plist` and `modernc.org/sqlite` (with what they require). Any other
   needs approval.
@@ -98,7 +99,9 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
   trigger are not in the statement's affected-row count.
 - `dbinfo` on 25G342: `version` 19, `compatibleVersion` 17. Its `build` differs from the running macOS
   build, so never use it as the build check.
-- Back up through SQLite, not by copying files: `usernoted` keeps the database open.
+- Back up through SQLite (`VACUUM INTO`), not by copying files: `usernoted` keeps the database open.
+- Not designed yet: restoring a backup into the live database, and whether `usernoted` writes deleted
+  rows back from memory. Settle both before the first live delete.
 
 ## Test data
 
@@ -139,10 +142,9 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 
 ## Next steps
 
-1. `internal/usernoted`: fingerprint, query, transactional delete, on a database built from the schema.
-2. `internal/locate`, `internal/audit`, then the report and `--json`. Compare with the shell prototype.
-3. Preferences write with read-back and restore, then `--prune`. Test on copies first.
-4. GUI.
+1. `internal/locate`, `internal/audit`, then the report and `--json`. Compare with the shell prototype.
+2. Preferences write with read-back and restore, database restore, then `--prune`. Test on copies first.
+3. GUI.
 
 ## Deliberate exceptions to the shared rules
 
