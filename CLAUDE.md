@@ -18,8 +18,8 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 |---|---|
 | `internal/ncprefs` | load, parse, layout check, removal on a copy. No live write yet |
 | `internal/usernoted` | list, schema check, backup, transactional delete. Never run against the live database except to read |
-| `internal/locate` | next |
-| `internal/audit` | not started |
+| `internal/locate` | path check, Launch Services and Spotlight lookup |
+| `internal/audit` | next |
 | `cmd/notif-audit` | placeholder that exits 1 |
 | `gui/` | not started |
 
@@ -71,8 +71,13 @@ testdata/<version>-<build>/
 - **Approved modules:** `howett.net/plist` and `modernc.org/sqlite` (with what they require). Any other
   needs approval.
 - **Bundle id → path:** one `osascript -l JavaScript` call to
-  `NSWorkspace.URLForApplicationWithBundleIdentifier` for all ids, returning JSON. Do not parse
+  `NSWorkspace.URLsForApplicationsWithBundleIdentifier` for all ids, JSON in and out. It ignores case
+  and also finds helper bundles. `mdfind` is asked only for the ids it does not find. Do not parse
   `lsregister -dump`.
+- **Missing needs proof:** `locate` answers Present, Missing or Unknown, and only Missing can lead to a
+  removal. `mdfind` succeeds with no output for an invalid query or a disabled index, so every lookup
+  also asks for Finder: if that fails, the answer is Unknown. A path on a disk that is not connected
+  is Unknown too.
 - `defaults`, `mdfind` and `killall` run through `os/exec`.
 
 ## Store 1: `com.apple.ncprefs`
@@ -87,6 +92,9 @@ Checked on 26.7.3 (25G342). The exact layout is `internal/ncprefs/layout.go`.
 - `src` paths under `/private/var/folders/` are temporary wrappers (iOS apps). Ignore them.
 - Chromium apps have two entries, the app and `<id>.framework.AlertNotificationService`. Not duplicates.
 - An entry with an empty `bundle-id` is broken and can be removed.
+- Chromium helpers live in a versioned folder, so after an update both their `path` and their `src` path
+  are missing although the helper exists. Look the id up before calling either stale.
+- The database lowercases ids and this store does not: match entries of the two stores ignoring case.
 
 ## Store 2: the usernoted database
 
@@ -142,7 +150,7 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 
 ## Next steps
 
-1. `internal/locate`, `internal/audit`, then the report and `--json`. Compare with the shell prototype.
+1. `internal/audit`, then the report and `--json`. Compare with the shell prototype.
 2. Preferences write with read-back and restore, database restore, then `--prune`. Test on copies first.
 3. GUI.
 
