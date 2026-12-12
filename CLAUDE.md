@@ -74,6 +74,10 @@ testdata/<version>-<build>/
 - **No cgo in our code:** the Makefile sets `CGO_ENABLED=0`. Wails needs cgo, hence the nested module.
 - **Approved modules:** `howett.net/plist` and `modernc.org/sqlite` (with what they require). Any other
   needs approval.
+- **`github.com/remyoudompheng/bigfft`:** its README says it is a proof of concept, not for production.
+  It is in `go.mod` through `modernc.org/sqlite` → `libc` → `mathutil`, and **not linked** into
+  `bin/notif-audit` (checked with `go tool nm`, sqlite v1.64.0, 2026-12-13). Kept as is. Check again
+  after a SQLite upgrade.
 - **Bundle id → path:** one `osascript -l JavaScript` call to
   `NSWorkspace.URLsForApplicationsWithBundleIdentifier` for all ids, JSON in and out. It ignores case
   and also finds helper bundles. `mdfind` is asked only for the ids it does not find. Do not parse
