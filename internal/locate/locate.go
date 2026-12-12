@@ -22,16 +22,23 @@ type Result struct {
 	// Spotlight is asked only when Launch Services finds nothing. Otherwise,
 	// and when it cannot answer, its state is Unknown.
 	Spotlight Check
+	// Phone tells whether it is an application of the user's iPhone. Like
+	// Spotlight, it is checked only when Launch Services finds nothing.
+	Phone Check
 }
 
-// State combines the answers: Present if either service found the application,
-// and Missing only if both worked and found nothing.
+// OnMac tells whether the application itself was found on this Mac.
+func (r Result) OnMac() bool {
+	return r.LaunchServices.State == Present || r.Spotlight.State == Present
+}
+
+// State combines the answers: Present if any check found the application, and
+// Missing only if all of them worked and found nothing.
 func (r Result) State() State {
-	ls, sp := r.LaunchServices.State, r.Spotlight.State
 	switch {
-	case ls == Present || sp == Present:
+	case r.OnMac() || r.Phone.State == Present:
 		return Present
-	case ls == Missing && sp == Missing:
+	case r.LaunchServices.State == Missing && r.Spotlight.State == Missing && r.Phone.State == Missing:
 		return Missing
 	default:
 		return Unknown
@@ -44,20 +51,27 @@ type Results struct {
 	// SpotlightErr tells why Spotlight could not be used. Applications that
 	// Launch Services does not know are then Unknown.
 	SpotlightErr error
+	// PhoneErr tells why the iPhone applications could not be read, with the
+	// same consequence.
+	PhoneErr error
 }
 
 // Locator looks up bundle ids.
 type Locator struct {
-	run Runner
+	run  Runner
+	home string
 }
 
-// New returns a Locator that runs its commands with run, normally Exec.
-func New(run Runner) *Locator {
-	return &Locator{run: run}
+// New returns a Locator that runs its commands with run, normally Exec, for
+// the user with this home directory.
+func New(run Runner, home string) *Locator {
+	return &Locator{run: run, home: home}
 }
 
-// Apps looks up bundle ids, ignoring case, first with Launch Services and then
-// with Spotlight. An empty id is Unknown. Without an answer from Launch
+// Apps looks up bundle ids, ignoring case, first with Launch Services, then
+// with Spotlight and among the iPhone applications. An empty id is Unknown.
+// An application on a disk that is not connected can be Missing: macOS does
+// not return it. Without an answer from Launch
 // Services there is nothing to report, so that is an error.
 func (l *Locator) Apps(ctx context.Context, ids []string) (Results, error) {
 	res := Results{ByID: make(map[string]Result, len(ids))}
@@ -91,6 +105,9 @@ func (l *Locator) Apps(ctx context.Context, ids []string) (Results, error) {
 			return Results{}, ctx.Err()
 		}
 		res.SpotlightErr = fmt.Errorf("look up apps in Spotlight: %w", err)
+	}
+	if err := l.addPhone(res.ByID, rest); err != nil {
+		res.PhoneErr = fmt.Errorf("look up iPhone apps: %w", err)
 	}
 	return res, nil
 }

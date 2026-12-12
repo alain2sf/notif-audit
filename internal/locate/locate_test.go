@@ -130,7 +130,7 @@ func TestApps(t *testing.T) {
 		},
 	}
 	ids := []string{"known", "known", "stale", "unplugged", "spotlight-only", "nowhere", "it's 'odd'", ""}
-	res, err := locate.New(s.run).Apps(t.Context(), ids)
+	res, err := locate.New(s.run, t.TempDir()).Apps(t.Context(), ids)
 	if err != nil || res.SpotlightErr != nil {
 		t.Fatal(err, res.SpotlightErr)
 	}
@@ -173,7 +173,7 @@ func TestAppsBrokenSpotlight(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			s.launchServices = map[string][]string{finderID: {finder}}
-			res, err := locate.New(s.run).Apps(t.Context(), []string{"nowhere"})
+			res, err := locate.New(s.run, t.TempDir()).Apps(t.Context(), []string{"nowhere"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -206,7 +206,7 @@ func TestAppsBrokenLaunchServices(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			run := func(context.Context, []byte, string, ...string) ([]byte, error) { return []byte(tt.out), tt.err }
-			if res, err := locate.New(run).Apps(t.Context(), []string{"x"}); err == nil || res.ByID != nil {
+			if res, err := locate.New(run, t.TempDir()).Apps(t.Context(), []string{"x"}); err == nil || res.ByID != nil {
 				t.Errorf("Apps = %+v, %v, want an error", res, err)
 			}
 		})
@@ -225,8 +225,47 @@ func TestAppsCancelled(t *testing.T) {
 		}
 		return s.run(ctx, stdin, name, args...)
 	}
-	if res, err := locate.New(run).Apps(ctx, []string{"x"}); !errors.Is(err, context.Canceled) || res.ByID != nil {
+	if res, err := locate.New(run, t.TempDir()).Apps(ctx, []string{"x"}); !errors.Is(err, context.Canceled) || res.ByID != nil {
 		t.Errorf("Apps = %+v, %v, want context.Canceled", res, err)
+	}
+}
+
+// TestAppsOnPhone checks the placeholders that macOS keeps for iPhone apps.
+func TestAppsOnPhone(t *testing.T) {
+	t.Parallel()
+	finder := mkdir(t, t.TempDir(), "Finder.app")
+	found := map[string][]string{finderID: {finder}}
+	s := &services{launchServices: found, spotlight: found}
+	home := t.TempDir()
+	containers := mkdir(t, home, "Library/Daemon Containers")
+	mkdir(t, containers, "0000-other/Data")
+	placeholders := mkdir(t, containers, "1111/Data/Library/Caches/Placeholders-v6.noindex")
+	for _, name := range []string{"com.example.Phone-1.2", "com.example.Phone-1.3", "com.example.two-words-4.0", ".DS_Store"} {
+		mkdir(t, placeholders, name)
+	}
+	ids := []string{"com.example.phone", "com.example.two", "com.example.two-words", "com.example", "com.example.phone-1"}
+	want := []locate.State{locate.Present, locate.Missing, locate.Present, locate.Missing, locate.Missing}
+
+	res, err := locate.New(s.run, home).Apps(t.Context(), ids)
+	if err != nil || res.PhoneErr != nil {
+		t.Fatal(err, res.PhoneErr)
+	}
+	for i, id := range ids {
+		if got := res.ByID[id]; got.State() != want[i] || got.OnMac() {
+			t.Errorf("%s = %+v, want %v and not on the Mac", id, got, want[i])
+		}
+	}
+
+	if err := os.Chmod(placeholders, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(placeholders, 0o700) })
+	res, err = locate.New(s.run, home).Apps(t.Context(), []string{"nowhere"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.ByID["nowhere"].State(); res.PhoneErr == nil || got != locate.Unknown {
+		t.Errorf("unreadable placeholders: state %v, error %v, want unknown and an error", got, res.PhoneErr)
 	}
 }
 
@@ -236,9 +275,13 @@ func TestLive(t *testing.T) {
 		t.Skip("set NOTIF_AUDIT_LIVE=1 to ask the real services")
 	}
 	const nowhere = "com.example.notif-audit.nowhere"
-	res, err := locate.New(locate.Exec).Apps(t.Context(), []string{"COM.APPLE.Terminal", nowhere, "it's \"odd\" é\n"})
-	if err != nil || res.SpotlightErr != nil {
-		t.Fatal(err, res.SpotlightErr)
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := locate.New(locate.Exec, home).Apps(t.Context(), []string{"COM.APPLE.Terminal", nowhere, "it's \"odd\" é\n"})
+	if err != nil || res.SpotlightErr != nil || res.PhoneErr != nil {
+		t.Fatal(err, res.SpotlightErr, res.PhoneErr)
 	}
 	if got := res.ByID["COM.APPLE.Terminal"]; got.State() != locate.Present {
 		t.Errorf("Terminal = %+v", got)

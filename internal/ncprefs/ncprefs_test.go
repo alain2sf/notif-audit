@@ -231,6 +231,18 @@ func TestVerifyErrorHidesValues(t *testing.T) {
 	}
 }
 
+func TestLayoutErrorIsShort(t *testing.T) {
+	t.Parallel()
+	_, err := ncprefs.Verify(build, edited(t, func(r map[string]any) {
+		for i := range entryCount {
+			app(r, i)["new"] = 1
+		}
+	}))
+	if err == nil || !strings.HasSuffix(err.Error(), `apps[2]."new"; and 6 more`) {
+		t.Errorf("error = %v", err)
+	}
+}
+
 func TestRemove(t *testing.T) {
 	t.Parallel()
 	// Each expectation is built from the raw fixture, not with Remove.

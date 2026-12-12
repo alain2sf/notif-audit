@@ -18,16 +18,16 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 |---|---|
 | `internal/ncprefs` | load, parse, layout check, removal on a copy. No live write yet |
 | `internal/usernoted` | list, schema check, backup, transactional delete. Never run against the live database except to read |
-| `internal/locate` | path check, Launch Services and Spotlight lookup |
-| `internal/audit` | next |
-| `cmd/notif-audit` | placeholder that exits 1 |
+| `internal/locate` | path check; lookup in Launch Services, Spotlight and among iPhone apps |
+| `internal/audit` | report with what each removal would delete. Applying it: next |
+| `cmd/notif-audit` | report as text or `--json`. No `--prune` yet |
 | `gui/` | not started |
 
 ## Commands
 
 ```sh
 make check    # the done gate: tidy-check, fmt-check, vet, build, go test -race -count=1
-make build    # bin/notif-audit
+make build    # bin/notif-audit; run it without options for the report (read-only)
 make help     # every target
 NOTIF_AUDIT_LIVE=1 go test -count=1 -run TestLive ./internal/...   # reads the live stores, never writes
 go test ./internal/ncprefs -run '^$' -fuzz FuzzParse -fuzztime 60s
@@ -78,6 +78,29 @@ testdata/<version>-<build>/
   removal. `mdfind` succeeds with no output for an invalid query or a disabled index, so every lookup
   also asks for Finder: if that fails, the answer is Unknown. A path on a disk that is not connected
   is Unknown too.
+- **JSON output** has its own types in `cmd/notif-audit/json.go`. Increase `jsonFormat` when a field is
+  removed or changes its meaning.
+
+## Audit rules
+
+`internal/audit/judge.go`, one item per bundle id for both stores together. In doubt: Unknown, and
+nothing to remove.
+
+- **Missing** needs all of: every recorded path gone, not in Launch Services, Spotlight or the iPhone
+  apps, and no existing application whose id the item's id starts with (it could be its helper).
+- **An entry without a usable path** is never Missing. The temporary iOS wrappers are not usable paths.
+- **`com.apple.*`:** a preferences entry can be Missing only if it records a path. A database row is
+  never removed, because nothing there proves that a part of macOS is gone. Decided by the owner.
+- **`_…` ids** are never touched.
+- **Stale source:** its path is gone and its file name differs from the entry's own application. Names
+  that match are older places of the same application.
+- **iPhone apps:** macOS forwards their notifications and keeps placeholder bundles in
+  `~/Library/Daemon Containers/<uuid>/Data/Library/Caches/Placeholders-v6.noindex/`. They are not
+  installed on the Mac, and only this directory shows it. The place is undocumented: if Apple moves it,
+  such apps look Missing again.
+- **Known blind spot:** macOS does not return apps on a disk that is not connected. If only the database
+  knows such an app, it looks Missing. The report says so, and the user confirms every removal.
+- **`ReadOnly` applies to both stores:** if one is unreadable or unverified, nothing may be changed.
 - `defaults`, `mdfind` and `killall` run through `os/exec`.
 
 ## Store 1: `com.apple.ncprefs`
@@ -150,9 +173,8 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 
 ## Next steps
 
-1. `internal/audit`, then the report and `--json`. Compare with the shell prototype.
-2. Preferences write with read-back and restore, database restore, then `--prune`. Test on copies first.
-3. GUI.
+1. Preferences write with read-back and restore, database restore, then `--prune`. Test on copies first.
+2. GUI.
 
 ## Deliberate exceptions to the shared rules
 

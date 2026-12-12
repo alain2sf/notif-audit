@@ -2,8 +2,17 @@
 
 > Finds macOS notification entries (System Settings → Notifications) whose app or binary no longer exists, and removes them safely.
 
-**Status: in development.** The Go program does nothing yet: only the packages
-that read the two stores and locate applications exist. The working prototype is the shell script in `scripts/` (see `scripts/README.md`).
+**Status: in development.** The report works and changes nothing. Removing entries is not implemented
+yet.
+
+```bash
+make build
+bin/notif-audit          # entries that need attention
+bin/notif-audit --all    # every entry
+bin/notif-audit --json   # the complete report, for other programs
+```
+
+Check the report before you act on it: an app on a disk that is not connected can look missing.
 
 ## Design in short
 

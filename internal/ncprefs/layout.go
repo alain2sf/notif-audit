@@ -19,8 +19,12 @@ type LayoutError struct {
 }
 
 func (e *LayoutError) Error() string {
-	return fmt.Sprintf("ncprefs does not have the layout verified for macOS build %s: %s",
-		e.Build, strings.Join(e.Problems, "; "))
+	const shown = 3
+	list := strings.Join(e.Problems[:min(shown, len(e.Problems))], "; ")
+	if more := len(e.Problems) - shown; more > 0 {
+		list += fmt.Sprintf("; and %d more", more)
+	}
+	return fmt.Sprintf("ncprefs does not have the layout verified for macOS build %s: %s", e.Build, list)
 }
 
 // Verified is a document whose layout matched completely. Only Verify makes one.
