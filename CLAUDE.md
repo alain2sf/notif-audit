@@ -17,10 +17,10 @@ be **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 | Part | State |
 |---|---|
 | `internal/ncprefs` | load, layout check, removal, restore, write. Never written to the live domain yet |
-| `internal/usernoted` | list, schema check, backup, transactional delete and restore. Never written to the live database yet |
+| `internal/usernoted` | list, schema check, backup, transactional delete and restore. Delete used once on the live database |
 | `internal/locate` | path check; lookup in Launch Services, Spotlight and among iPhone apps |
 | `internal/audit` | report with what each removal would delete |
-| `internal/prune` | removal and undo, tested on files and on copies of the live stores. **Live tests not done** |
+| `internal/prune` | removal and undo, tested on files and on copies of the live stores. **Live tests: 1 and 2 of 5 passed** |
 | `cmd/notif-audit` | report as text or `--json`, `--prune`, `--undo` |
 | `gui/` | not started |
 
@@ -141,8 +141,8 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 - `dbinfo` on 25G342: `version` 19, `compatibleVersion` 17. Its `build` differs from the running macOS
   build, so never use it as the build check.
 - Back up through SQLite (`VACUUM INTO`), not by copying files: `usernoted` keeps the database open.
-- Not known yet: whether `usernoted` writes deleted rows back from memory. The live tests in
-  `docs/prune-design.md` settle it before `--prune` is offered.
+- A deleted app did not return after a normal restart of `usernoted`, nor after the next login (live test
+  2, one app). Not known yet: whether that also holds for an app that is in the preferences too.
 
 ## Test data
 

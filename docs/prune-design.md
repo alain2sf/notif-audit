@@ -143,9 +143,9 @@ types carry the safety: a plan can only be made from a report that is not read-o
       cleared it: the log names the request. Such changes are normal between two looks at the database.
    2. Remove one app that is only in the database and has no notifications. Check after ten seconds,
       after ten minutes, and after the next login.
-      **Passed so far on 2026-12-13**, with the normal stop. Exactly one app row and its category row were
-      deleted, and both stores were otherwise unchanged. Nothing had returned after ten seconds or after
-      ten minutes. The check after the next login is still open.
+      **Passed on 2026-12-13**, with the normal stop. Exactly one app row and its category row were
+      deleted, and both stores were otherwise unchanged. The app had not returned after ten seconds, after
+      ten minutes, or after logging out and in.
    3. Remove one entry that is only in the preferences. Same checks, and look at System Settings.
    4. Undo step 3. Is the entry back in System Settings?
    5. Remove one app that is in both stores.
