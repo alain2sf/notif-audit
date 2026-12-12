@@ -108,7 +108,8 @@ nothing to remove.
 Checked on 26.7.3 (25G342). The exact layout is `internal/ncprefs/layout.go`.
 
 - Read with `defaults export com.apple.ncprefs -`: the file on disk can be older than what `cfprefsd`
-  holds. Write with `defaults import`, so that its cache does not undo the change.
+  holds. Write with `defaults import`, so that its cache does not undo the change. Import merges: it
+  replaces the top-level keys in the file and keeps all others, so write only `apps`.
 - `bundle-id` prefixes `_SYSTEM_CENTER_:` and `_WEB_CENTER_:` (Safari web push) have no path.
 - A tool without its own bundle is recorded in the `src` list of the app that launched it, often
   Finder or Terminal. Remove only that `src` item, never the parent entry.
@@ -131,8 +132,8 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 - `dbinfo` on 25G342: `version` 19, `compatibleVersion` 17. Its `build` differs from the running macOS
   build, so never use it as the build check.
 - Back up through SQLite (`VACUUM INTO`), not by copying files: `usernoted` keeps the database open.
-- Not designed yet: restoring a backup into the live database, and whether `usernoted` writes deleted
-  rows back from memory. Settle both before the first live delete.
+- Not known yet: whether `usernoted` writes deleted rows back from memory. The live tests in
+  `docs/prune-design.md` settle it before `--prune` is offered.
 
 ## Test data
 
@@ -173,7 +174,8 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 
 ## Next steps
 
-1. Preferences write with read-back and restore, database restore, then `--prune`. Test on copies first.
+1. `--prune` and `--undo` as in `docs/prune-design.md`, once the owner approves it. No live write without
+   an explicit yes for that step.
 2. GUI.
 
 ## Deliberate exceptions to the shared rules
