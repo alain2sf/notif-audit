@@ -156,6 +156,17 @@ func TestOpenMissing(t *testing.T) {
 	}
 }
 
+func TestOpenWithoutPermission(t *testing.T) {
+	t.Parallel()
+	path := newDB(t).path
+	if err := os.Chmod(path, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := usernoted.Open(t.Context(), path); !errors.Is(err, os.ErrPermission) {
+		t.Errorf("error = %v, want ErrPermission", err)
+	}
+}
+
 func TestOpenNotADatabase(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "db")

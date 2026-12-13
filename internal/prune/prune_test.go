@@ -572,8 +572,8 @@ func TestCancel(t *testing.T) {
 		p := plan(t, w.system)
 		original := w.state()
 		ctx, cancel := context.WithCancel(t.Context())
-		w.system.Progress = func(step string) {
-			if strings.HasPrefix(step, "Backup made") {
+		w.system.Progress = func(step prune.Step) {
+			if step.ID == prune.StepBackup {
 				cancel()
 			}
 		}
@@ -604,8 +604,8 @@ func TestLock(t *testing.T) {
 	p := plan(t, w.system)
 	var inner error
 	tried := false
-	w.system.Progress = func(step string) {
-		if strings.HasPrefix(step, "Backup made") && !tried {
+	w.system.Progress = func(step prune.Step) {
+		if step.ID == prune.StepBackup && !tried {
 			tried = true // once, or a broken lock would recurse for ever
 			_, inner = w.system.Apply(t.Context(), p)
 		}

@@ -23,13 +23,16 @@ type Result struct {
 // Apply removes the planned items. An error means that both stores are as they
 // were, unless it is a *Failure that says otherwise.
 func (s *System) Apply(ctx context.Context, p *Plan) (*Result, error) {
+	if s.refuse != nil {
+		return nil, s.refuse
+	}
 	unlock, err := s.lock()
 	if err != nil {
 		return nil, err
 	}
 	defer unlock()
 
-	s.progress("Checking again that nothing has changed")
+	s.progress(StepCheck, "Checking again that nothing has changed")
 	report, err := s.Audit(ctx)
 	if err != nil {
 		return nil, err

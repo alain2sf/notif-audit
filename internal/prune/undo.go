@@ -61,6 +61,9 @@ type UndoResult struct {
 // Undo puts back what the last removal removed, and keeps everything that
 // changed since. Errors are as for Apply.
 func (s *System) Undo(ctx context.Context, r *Removal) (*UndoResult, error) {
+	if s.refuse != nil {
+		return nil, s.refuse
+	}
 	unlock, err := s.lock()
 	if err != nil {
 		return nil, err
@@ -131,7 +134,7 @@ func (s *System) Undo(ctx context.Context, r *Removal) (*UndoResult, error) {
 	}
 	last.State = StateUndone
 	if err := last.save(last.Dir); err != nil {
-		s.progress("Warning: the undo is complete, but its record could not be updated: %v", err)
+		s.progress(StepWarning, "Warning: the undo is complete, but its record could not be updated: %v", err)
 	}
 	_, res.Missing, res.CheckErr = s.settle(ctx, &last.Manifest)
 	return res, nil

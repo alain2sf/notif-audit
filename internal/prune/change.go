@@ -79,7 +79,7 @@ func (s *System) run(ctx context.Context, c change) (string, error) {
 		cancel()
 		return "", fmt.Errorf("back up: %w", err)
 	}
-	s.progress("Backup made in %s", dir)
+	s.progress(StepBackup, "Backup made in %s", dir)
 
 	// The last look before writing: the shorter the time until the write, the
 	// smaller the risk of losing a change by another program.
@@ -109,7 +109,7 @@ func (s *System) run(ctx context.Context, c change) (string, error) {
 	}
 	c.manifest.State = StateApplied
 	if err := c.manifest.save(dir); err != nil {
-		s.progress("Warning: the change is complete, but its record could not be updated: %v", err)
+		s.progress(StepWarning, "Warning: the change is complete, but its record could not be updated: %v", err)
 	}
 	return dir, nil
 }
@@ -139,13 +139,13 @@ func (s *System) write(ctx context.Context, c change, after *ncprefs.Verified, b
 		if err := s.writePreferences(ctx, after, c.after); err != nil {
 			return fmt.Errorf("change the preferences: %w", err)
 		}
-		s.progress("Preferences written, and read back as expected")
+		s.progress(StepPreferences, "Preferences written, and read back as expected")
 	}
 	if c.changeDatabase != nil {
 		if err := c.changeDatabase(ctx, backup); err != nil {
 			return err
 		}
-		s.progress("Database changed, and all row counts are as expected")
+		s.progress(StepDatabase, "Database changed, and all row counts are as expected")
 	}
 	return nil
 }
@@ -172,7 +172,7 @@ func (s *System) settle(ctx context.Context, m *Manifest) (present, absent []str
 		if err := s.Restart(ctx); err != nil {
 			return nil, nil, fmt.Errorf("restart the notification services: %w", err)
 		}
-		s.progress("Notification services restarted; waiting %v to check the result", s.Settle)
+		s.progress(StepRestart, "Notification services restarted; waiting %v to check the result", s.Settle)
 		select {
 		case <-ctx.Done():
 			return nil, nil, ctx.Err()

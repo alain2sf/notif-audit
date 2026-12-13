@@ -38,9 +38,29 @@ type System struct {
 	// Settle is how long to wait before checking whether removed entries
 	// return. It is not used without Restart.
 	Settle time.Duration
-	// Progress is told what happens, one line per step.
-	Progress func(string)
+	// Progress is told what happens, one call per step.
+	Progress func(Step)
+
+	refuse error // why NewSystem allows reports only
 }
+
+// Step is something that a change has done, or is about to do.
+type Step struct {
+	ID   StepID
+	Text string // one line for a person
+}
+
+// StepID identifies a step for a program.
+type StepID string
+
+const (
+	StepCheck       StepID = "check"       // comparing with the report, before anything else
+	StepBackup      StepID = "backup"      // both stores are backed up
+	StepPreferences StepID = "preferences" // written and read back
+	StepDatabase    StepID = "database"    // changed and counted
+	StepRestart     StepID = "restart"     // services restarted, result checked after a pause
+	StepWarning     StepID = "warning"     // complete, but something needs attention
+)
 
 // Audit reports on the stores of the system.
 func (s *System) Audit(ctx context.Context) (*audit.Report, error) {
@@ -113,9 +133,9 @@ func contains(items []audit.Item, want audit.Item) bool {
 	})
 }
 
-func (s *System) progress(format string, args ...any) {
+func (s *System) progress(id StepID, format string, args ...any) {
 	if s.Progress != nil {
-		s.Progress(fmt.Sprintf(format, args...))
+		s.Progress(Step{ID: id, Text: fmt.Sprintf(format, args...)})
 	}
 }
 

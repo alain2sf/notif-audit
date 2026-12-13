@@ -11,6 +11,7 @@ import (
 
 	"github.com/alain2sf/notif-audit/internal/audit"
 	"github.com/alain2sf/notif-audit/internal/prune"
+	"github.com/alain2sf/notif-audit/internal/view"
 )
 
 const unchanged = "Nothing was changed."
@@ -22,7 +23,7 @@ func (p program) prune(ctx context.Context, s *prune.System) error {
 		return err
 	}
 	for _, w := range r.Warnings {
-		fmt.Fprintf(p.stdout, "Warning: %s\n", printable(w))
+		fmt.Fprintf(p.stdout, "Warning: %s\n", view.Printable(w))
 	}
 	if len(r.ReadOnly) > 0 {
 		return fmt.Errorf("nothing may be changed: %s", strings.Join(r.ReadOnly, "; "))
@@ -40,11 +41,11 @@ func (p program) prune(ctx context.Context, s *prune.System) error {
 
 	in := newPrompter(p.stdin, p.stdout)
 	fmt.Fprintf(p.stdout, "%s could be removed. Answer y to remove, n to keep (default), q to stop asking.\n"+
-		"Apps on a disk that is not connected can look missing.\n\n", plural(len(offered), "item"))
+		"Apps on a disk that is not connected can look missing.\n\n", view.Plural(len(offered), "item"))
 	var chosen []audit.Item
 	for i, item := range offered {
 		fmt.Fprintf(p.stdout, "[%d/%d] %s\n      %s\n      Deletes: %s.\n",
-			i+1, len(offered), title(item), printable(item.Reason), strings.Join(removalParts(item.Removal), ", "))
+			i+1, len(offered), view.Title(item), view.Printable(item.Reason), strings.Join(view.RemovalParts(item.Removal), ", "))
 		answer, err := in.choose(ctx, "      Remove? [y/N/q] ")
 		if err != nil {
 			return err
@@ -67,9 +68,9 @@ func (p program) prune(ctx context.Context, s *prune.System) error {
 	}
 	fmt.Fprintf(p.stdout, "\n== Review\n\n")
 	for _, item := range chosen {
-		fmt.Fprintf(p.stdout, "  %s\n", title(item))
+		fmt.Fprintf(p.stdout, "  %s\n", view.Title(item))
 	}
-	fmt.Fprintf(p.stdout, "\n  In total: %s.\n", strings.Join(removalParts(plan.Removal()), ", "))
+	fmt.Fprintf(p.stdout, "\n  In total: %s.\n", strings.Join(view.RemovalParts(plan.Removal()), ", "))
 	p.announce(s)
 	if ok, err := in.confirm(ctx, "Type yes to remove them: "); err != nil || !ok {
 		return p.refused(err)
@@ -79,7 +80,7 @@ func (p program) prune(ctx context.Context, s *prune.System) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(p.stdout, "\nRemoved: %s.\nTo put them back: notif-audit --undo\n", strings.Join(removalParts(plan.Removal()), ", "))
+	fmt.Fprintf(p.stdout, "\nRemoved: %s.\nTo put them back: notif-audit --undo\n", strings.Join(view.RemovalParts(plan.Removal()), ", "))
 	p.list("There again already (its program may still be in use, or macOS wrote it back):", res.Returned)
 	p.checked(res.CheckErr, s.Restart != nil && len(res.Returned) == 0, "None of them came back.")
 	return nil
@@ -93,13 +94,13 @@ func (p program) undo(ctx context.Context, s *prune.System) error {
 	}
 	fmt.Fprintf(p.stdout, "The last removal was on %s:\n\n", last.Created.Local().Format(time.DateTime))
 	for _, e := range last.Entries {
-		fmt.Fprintf(p.stdout, "  preferences entry  %s\n", printable(orNoID(e.BundleID)))
+		fmt.Fprintf(p.stdout, "  preferences entry  %s\n", view.BundleID(e.BundleID))
 	}
 	for _, src := range last.Sources {
-		fmt.Fprintf(p.stdout, "  source             %s of %s\n", printable(src.Path), printable(orNoID(src.BundleID)))
+		fmt.Fprintf(p.stdout, "  source             %s of %s\n", view.Printable(src.Path), view.BundleID(src.BundleID))
 	}
 	for _, a := range last.Apps {
-		fmt.Fprintf(p.stdout, "  database app       %s, %s\n", printable(orNoID(a.Identifier)), plural(int(a.Notifications), "stored notification"))
+		fmt.Fprintf(p.stdout, "  database app       %s, %s\n", view.BundleID(a.Identifier), view.Plural(int(a.Notifications), "stored notification"))
 	}
 	if last.State == prune.StatePrepared {
 		fmt.Fprintln(p.stdout, "\n  It was interrupted. Only what it did remove is put back.")
@@ -121,7 +122,7 @@ func (p program) undo(ctx context.Context, s *prune.System) error {
 }
 
 func (p program) announce(s *prune.System) {
-	fmt.Fprintf(p.stdout, "\n  Backup: a new folder in %s\n  It holds both stores, with the text of stored notifications.\n", printable(s.BackupDir))
+	fmt.Fprintf(p.stdout, "\n  Backup: a new folder in %s\n  It holds both stores, with the text of stored notifications.\n", view.Printable(s.BackupDir))
 	if s.Restart != nil {
 		fmt.Fprintln(p.stdout, "  The notification services are restarted afterwards.")
 	}
@@ -141,24 +142,17 @@ func (p program) list(heading string, lines []string) {
 	}
 	fmt.Fprintln(p.stdout, heading)
 	for _, l := range lines {
-		fmt.Fprintf(p.stdout, "  %s\n", printable(l))
+		fmt.Fprintf(p.stdout, "  %s\n", view.Printable(l))
 	}
 }
 
 func (p program) checked(err error, good bool, message string) {
 	if err != nil {
 		fmt.Fprintf(p.stdout, "Warning: the change is complete, but the result could not be checked: %s\n"+
-			"Log out and in again, then run notif-audit.\n", printable(err.Error()))
+			"Log out and in again, then run notif-audit.\n", view.Printable(err.Error()))
 	} else if good {
 		fmt.Fprintln(p.stdout, message)
 	}
-}
-
-func orNoID(id string) string {
-	if id == "" {
-		return "(no bundle id)"
-	}
-	return id
 }
 
 // prompter asks questions. It reads in its own goroutine, so that Ctrl-C works

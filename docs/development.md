@@ -27,12 +27,13 @@ go test ./internal/ncprefs -run '^$' -fuzz FuzzParse -fuzztime 60s
 
 | Package | Responsibility |
 |---|---|
-| `cmd/notif-audit` | command line, text and JSON output, questions |
+| `cmd/notif-audit` | command line, report as text, questions |
 | `internal/audit` | combines both stores into a report. The rules are in `judge.go` |
 | `internal/prune` | applies a removal to both stores, undoes it, keeps the backups |
 | `internal/ncprefs` | the preferences: read, check the format, remove, restore, write |
 | `internal/usernoted` | the database: read, check the schema, back up, delete, restore |
 | `internal/locate` | does an app exist? Path, Launch Services, Spotlight, iPhone apps |
+| `internal/view` | the report in words, safe text for the terminal, and the JSON types |
 | `internal/atomicfile` | replaces a file in one step |
 
 Two ideas hold it together:

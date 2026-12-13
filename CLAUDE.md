@@ -24,7 +24,7 @@ is **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 | `internal/audit` | report with what each removal would delete |
 | `internal/prune` | removal and undo. All live tests passed on 25G342, and a first real cleanup is done |
 | `cmd/notif-audit` | report as text or `--json`, `--prune`, `--undo` |
-| `gui/` | not started |
+| `gui/` | in progress, plan approved. Base proven: window style, bindings, signing, Full Disk Access |
 
 ## Commands
 
@@ -66,6 +66,7 @@ internal/usernoted/  database: fingerprint, query, backup, delete and restore in
 internal/locate/     bundle id → path, existence checks
 internal/audit/      combine both stores into a report
 internal/prune/      apply a selection to both stores, undo it, backups
+internal/view/       the report in words, safe text and JSON types, for the command and the GUI
 internal/atomicfile/ replace a file in one step
 gui/                 Wails app calling internal/audit and internal/prune, as a nested module
 testdata/<version>-<build>/
@@ -88,8 +89,10 @@ testdata/<version>-<build>/
   removal. `mdfind` succeeds with no output for an invalid query or a disabled index, so every lookup
   also asks for Finder: if that fails, the answer is Unknown. A path on a disk that is not connected
   is Unknown too.
-- **JSON output** has its own types in `cmd/notif-audit/json.go`. Increase `jsonFormat` when a field is
+- **JSON output** has its own types in `internal/view/report.go`. Increase `FormatVersion` when a field is
   removed or changes its meaning.
+- **Never open and close the live database file yourself** while SQLite may have it open in the same
+  process: closing it drops SQLite's locks. See `explain` in `internal/usernoted/db.go`.
 
 ## Audit rules
 

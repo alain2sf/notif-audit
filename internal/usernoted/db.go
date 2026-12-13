@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/url"
+	"os"
 	"path/filepath"
 
 	_ "modernc.org/sqlite" // registers the pure Go "sqlite" driver
@@ -30,7 +31,8 @@ func DefaultPath(home string) string {
 }
 
 // Open opens an existing database read-only. For the live database, the
-// calling program or its terminal needs Full Disk Access.
+// calling program or its terminal needs Full Disk Access; without it, the error
+// is fs.ErrPermission.
 func Open(ctx context.Context, path string) (*DB, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -38,9 +40,22 @@ func Open(ctx context.Context, path string) (*DB, error) {
 	}
 	conn, err := connect(ctx, abs, "ro")
 	if err != nil {
-		return nil, fmt.Errorf("open usernoted database: %w", err)
+		return nil, fmt.Errorf("open usernoted database: %w", explain(abs, err))
 	}
 	return &DB{path: abs, sql: conn}, nil
+}
+
+// explain replaces an error of SQLite, which only says that it cannot open the
+// file, by the reason that the system gives. It is called only after a failure:
+// closing a file that SQLite has open elsewhere in this process would drop
+// SQLite's locks on it.
+func explain(abs string, err error) error {
+	f, openErr := os.Open(abs) // #nosec G304 -- the caller names the database
+	if openErr != nil {
+		return openErr
+	}
+	_ = f.Close()
+	return err
 }
 
 // Close releases the connection.

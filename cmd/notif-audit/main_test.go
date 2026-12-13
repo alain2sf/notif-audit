@@ -15,6 +15,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/alain2sf/notif-audit/internal/locate"
+	"github.com/alain2sf/notif-audit/internal/view"
 )
 
 const fixtureDir = "../../testdata/macos-26.7.3-25G342"
@@ -176,11 +177,11 @@ func TestJSON(t *testing.T) {
 	if strings.Contains(out, "null") || strings.Contains(out, "secret-text") {
 		t.Errorf("null or notification contents in:\n%s", out)
 	}
-	var report jsonReport
+	var report view.Report
 	if err := json.Unmarshal([]byte(out), &report); err != nil {
 		t.Fatal(err)
 	}
-	if report.Format != jsonFormat || report.MacOSBuild != "25G342" || len(report.ReadOnly) != 0 ||
+	if report.Format != view.FormatVersion || report.MacOSBuild != "25G342" || len(report.ReadOnly) != 0 ||
 		report.Preferences.Count != 9 || report.Database.Count != 2 || len(report.Items) != 10 {
 		t.Errorf("report = %+v", report)
 	}
@@ -195,20 +196,4 @@ func TestJSON(t *testing.T) {
 		return
 	}
 	t.Error("com.example.editor is not in the report")
-}
-
-func TestPrintable(t *testing.T) {
-	t.Parallel()
-	tests := map[string]string{
-		"Exämple 通知 (1) 'q'": "Exämple 通知 (1) 'q'",
-		"a\x1b[31mb":         `a\x1b[31mb`,
-		"a\r\nb\tc":          `a\r\nb\tc`,
-		"a\u202eb":           `a\u202eb`, // right-to-left override
-		"a\xffb":             `a` + "�" + `b`,
-	}
-	for in, want := range tests {
-		if got := printable(in); got != want {
-			t.Errorf("printable(%q) = %q, want %q", in, got, want)
-		}
-	}
 }
