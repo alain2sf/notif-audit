@@ -35,7 +35,7 @@ make help     # every target
 NOTIF_AUDIT_LIVE=1 go test -count=1 -run TestLive ./internal/...   # reads the live stores, never writes
                                        # internal/prune: changes copies of them in a temporary directory
 go test ./internal/ncprefs -run '^$' -fuzz FuzzParse -fuzztime 60s
-go test ./internal/locate -run '^$' -fuzz FuzzPhoneName -fuzztime 60s
+                                       # more fuzz tests: docs/development.md
 ```
 
 `make deps` (`go mod tidy`) is the only target that changes `go.mod` or `go.sum`.

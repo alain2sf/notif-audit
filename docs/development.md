@@ -20,9 +20,12 @@ The tests use invented data and never touch your own stores. Two more kinds run 
 # Read your live stores, and remove and undo everything on temporary copies of them
 NOTIF_AUDIT_LIVE=1 go test -count=1 -run 'TestLive|TestCopies' ./internal/...
 
-# Fuzz the property list parser, and reading the name of an iPhone app
+# Fuzz, one test at a time: the property list parser, removing and putting back, reading the name of an iPhone app, and
+# making text safe to print
 go test ./internal/ncprefs -run '^$' -fuzz FuzzParse -fuzztime 60s
+go test ./internal/ncprefs -run '^$' -fuzz FuzzRemoveRestore -fuzztime 60s
 go test ./internal/locate -run '^$' -fuzz FuzzPhoneName -fuzztime 60s
+go test ./internal/view -run '^$' -fuzz FuzzPrintable -fuzztime 60s
 ```
 
 ## Packages
