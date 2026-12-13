@@ -5,6 +5,13 @@ backup and undo described in [How it works](how-it-works.md) applies to it too.
 
 There is no download. You build it yourself, as below.
 
+<p>
+  <a href="images/app-light.png"><img width="49%" alt="The application in light mode: filters on the left, the list of entries in the middle, and the evidence for the selected entry on the right" src="images/app-light.png"></a>
+  <a href="images/app-dark.png"><img width="49%" alt="The same window in dark mode" src="images/app-dark.png"></a>
+</p>
+
+*Light and dark mode, shown with invented entries. Click a picture to enlarge it.*
+
 ## Use
 
 - **Left:** filters, the number of entries for each, and the safety card. Green means that the formats are verified and
@@ -71,9 +78,30 @@ keychain. Nobody else trusts it, and it needs no administrator rights.
 
 ### What npm and Go download
 
-`npm ci` installs exactly the packages in `package-lock.json` into `gui/frontend/node_modules`, and may not run install
-programs (`.npmrc`). They are build tools, except for two small runtimes that go into the application. The Wails command
-is not installed: `go tool wails3` runs the version named in `gui/go.mod` from Go's cache.
+Nothing is installed globally: no new command on your `PATH`, nothing in `~/go/bin`.
+
+**Go.** `go tool wails3` is not an installation. `gui/go.mod` names the exact version of Wails, and Go downloads its source,
+compiles it and runs it. The build needs it only to generate the code that connects the Go side to the interface.
+
+**npm** downloads the tools that build the interface: Svelte, Vite and TypeScript.
+
+| Command | Purpose | When |
+|---|---|---|
+| `npm ci` | installs exactly what `package-lock.json` lists | to build the application |
+| `npm install` | chooses the versions and records them in `package-lock.json` | only to change the packages |
+
+Packages may not run their own install programs: `gui/frontend/.npmrc` forbids it. Almost all of them are only needed for
+building. The application contains the compiled interface with two small runtimes, those of Svelte and Wails.
+
+| Place | Content | Remove with |
+|---|---|---|
+| `gui/frontend/node_modules` | the npm packages, not in git | `rm -rf gui/frontend/node_modules` |
+| `~/.npm` | npm's copies of the downloads, for all projects | `npm cache clean --force` |
+| `~/go/pkg/mod` | source code of Go modules, for all projects | `go clean -modcache` |
+| `~/Library/Caches/go-build` | compiled Go files, for all projects | `go clean -cache` |
+
+The last three are shared caches. Emptying them is safe, but your other projects then download or compile their packages
+again. These are the usual places; `npm config get cache` and `go env GOMODCACHE GOCACHE` show yours.
 
 ## Develop
 
