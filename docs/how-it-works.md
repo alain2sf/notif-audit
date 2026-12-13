@@ -30,7 +30,8 @@ deleted.
 2. **Launch Services.** One call asks macOS for all bundle ids at once.
 3. **Spotlight**, for the ids that Launch Services does not know.
 4. **iPhone apps.** macOS keeps placeholders for the apps of a linked iPhone. Their notifications can appear on the
-   Mac although the app was never installed there.
+   Mac although the app was never installed there. The placeholder also gives the name that the report shows, as a
+   bundle id can be very different from the name on the iPhone. The name plays no part in the decision.
 
 Launch Services and Spotlight are also asked for Finder each time. Spotlight answers a search with nothing when it
 is turned off, exactly as if the app did not exist. If Finder is not found, the answer is unknown.

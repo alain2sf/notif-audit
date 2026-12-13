@@ -358,6 +358,19 @@ func TestItem(t *testing.T) {
 	}
 }
 
+// TestPhoneAppName checks that an iPhone app has its real name, or else its id.
+func TestPhoneAppName(t *testing.T) {
+	t.Parallel()
+	for phoneName, want := range map[string]string{"Example Cam": "Example Cam", "": "com.x.a"} {
+		known := map[string]locate.Result{"com.x.a": {LaunchServices: missing, Spotlight: missing,
+			Phone: locate.Check{State: locate.Present}, PhoneName: phoneName}}
+		r := run(t, options(t, nil, []app{{1, "com.x.a", 0}}, locator{known: known}))
+		if len(r.Items) != 1 || r.Items[0].Name != want {
+			t.Errorf("items %+v, want one named %q", r.Items, want)
+		}
+	}
+}
+
 // TestItemsWithoutIDStaySeparate checks that rows without an id are never
 // taken for one application.
 func TestItemsWithoutIDStaySeparate(t *testing.T) {

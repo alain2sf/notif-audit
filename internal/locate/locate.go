@@ -25,6 +25,9 @@ type Result struct {
 	// Phone tells whether it is an application of the user's iPhone. Like
 	// Spotlight, it is checked only when Launch Services finds nothing.
 	Phone Check
+	// PhoneName is the name of the iPhone application, for display only. It is
+	// empty if there is none or it cannot be read.
+	PhoneName string
 }
 
 // OnMac tells whether the application itself was found on this Mac.

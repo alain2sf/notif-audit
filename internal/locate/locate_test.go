@@ -269,6 +269,85 @@ func TestAppsOnPhone(t *testing.T) {
 	}
 }
 
+// infoPlist returns an XML property list with these keys and string values.
+func infoPlist(pairs ...string) string {
+	var b strings.Builder
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>`)
+	for i := 0; i < len(pairs); i += 2 {
+		b.WriteString("<key>" + pairs[i] + "</key><string>" + pairs[i+1] + "</string>")
+	}
+	b.WriteString("</dict></plist>")
+	return b.String()
+}
+
+// phoneHome makes a home directory with the placeholder of com.example.phone.
+// The bundle or the Info.plist is left out if empty.
+func phoneHome(t *testing.T, bundle, info string) string {
+	t.Helper()
+	home := t.TempDir()
+	dir := mkdir(t, home, "Library/Daemon Containers/1111/Data/Library/Caches/Placeholders-v6.noindex/com.example.Phone-1.2", bundle)
+	if info != "" {
+		if err := os.WriteFile(filepath.Join(dir, "Info.plist"), []byte(info), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return home
+}
+
+// TestPhoneName checks the name of an iPhone app. Without a usable one, the
+// app must still be found.
+func TestPhoneName(t *testing.T) {
+	t.Parallel()
+	finder := mkdir(t, t.TempDir(), "Finder.app")
+	found := map[string][]string{finderID: {finder}}
+	tests := map[string]struct{ bundle, info, want string }{
+		"display name":     {"Internal.app", infoPlist("CFBundleDisplayName", "Example Cam", "CFBundleName", "ExCam"), "Example Cam"},
+		"only bundle name": {"Internal.app", infoPlist("CFBundleName", "ExCam"), "ExCam"},
+		"blank name":       {"Internal.app", infoPlist("CFBundleDisplayName", "  "), "Internal"},
+		"no name":          {"Internal.app", infoPlist(), "Internal"},
+		"no Info.plist":    {"Internal.app", "", "Internal"},
+		"damaged":          {"Internal.app", "bplist00 and nonsense", "Internal"},
+		"too large":        {"Internal.app", infoPlist("CFBundleName", strings.Repeat("x", 1<<20)), "Internal"},
+		"no bundle":        {"", "", ""},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := &services{launchServices: found, spotlight: found} // it records its calls, so one for each test
+			res, err := locate.New(s.run, phoneHome(t, tt.bundle, tt.info)).Apps(t.Context(), []string{"com.example.phone"})
+			if err != nil || res.PhoneErr != nil {
+				t.Fatal(err, res.PhoneErr)
+			}
+			got := res.ByID["com.example.phone"]
+			if got.PhoneName != tt.want || got.Phone.State != locate.Present {
+				t.Errorf("name %q, state %v, want %q and present", got.PhoneName, got.Phone.State, tt.want)
+			}
+		})
+	}
+}
+
+// FuzzPhoneName checks that no Info.plist can hide an iPhone app or leave it
+// without a name.
+func FuzzPhoneName(f *testing.F) {
+	f.Add([]byte(infoPlist("CFBundleDisplayName", "Example Cam")))
+	f.Add([]byte("bplist00"))
+	finder := filepath.Join(f.TempDir(), "Finder.app")
+	if err := os.Mkdir(finder, 0o700); err != nil {
+		f.Fatal(err)
+	}
+	found := map[string][]string{finderID: {finder}}
+	f.Fuzz(func(t *testing.T, info []byte) {
+		s := &services{launchServices: found, spotlight: found}
+		res, err := locate.New(s.run, phoneHome(t, "Internal.app", string(info))).Apps(t.Context(), []string{"com.example.phone"})
+		if err != nil || res.PhoneErr != nil {
+			t.Fatal(err, res.PhoneErr)
+		}
+		if got := res.ByID["com.example.phone"]; got.PhoneName == "" || got.Phone.State != locate.Present {
+			t.Errorf("name %q, state %v", got.PhoneName, got.Phone.State)
+		}
+	})
+}
+
 // TestLive asks the real services. It changes nothing.
 func TestLive(t *testing.T) {
 	if os.Getenv("NOTIF_AUDIT_LIVE") != "1" {

@@ -3,11 +3,17 @@ package locate
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"howett.net/plist"
 )
+
+// maxInfoSize caps the Info.plist of a placeholder. Real ones are below 20 KB.
+const maxInfoSize = 1 << 20
 
 // phoneApps lists the placeholder bundles that macOS (appplaceholdersyncd)
 // keeps for the applications of the user's iPhone. Their notifications can be
@@ -95,7 +101,62 @@ func (l *Locator) addPhone(byID map[string]Result, ids []string) error {
 	for _, id := range ids {
 		r := byID[id]
 		r.Phone = checkPhone(apps, id)
+		if len(r.Phone.Paths) > 0 {
+			r.PhoneName = phoneName(r.Phone.Paths[0])
+		}
 		byID[id] = r
 	}
 	return nil
+}
+
+// phoneName returns the name that a placeholder gives its application: the one
+// shown on the iPhone, or else the name of the bundle. It returns "" if there
+// is none. The name is not evidence, so a failure to read it is not an error.
+func phoneName(placeholder string) string {
+	names, err := readDir(placeholder)
+	if err != nil {
+		return ""
+	}
+	for _, name := range names {
+		bundle, isApp := strings.CutSuffix(name, ".app")
+		if !isApp {
+			continue
+		}
+		info, err := readInfo(filepath.Join(placeholder, name, "Info.plist"))
+		if err != nil {
+			return bundle
+		}
+		for _, n := range []string{info.DisplayName, info.Name} {
+			if n = strings.TrimSpace(n); n != "" {
+				return n
+			}
+		}
+		return bundle
+	}
+	return ""
+}
+
+type bundleInfo struct {
+	DisplayName string `plist:"CFBundleDisplayName"`
+	Name        string `plist:"CFBundleName"`
+}
+
+func readInfo(path string) (bundleInfo, error) {
+	f, err := os.Open(path) // #nosec G304 -- below the user's own Library, read-only
+	if err != nil {
+		return bundleInfo{}, err
+	}
+	defer func() { _ = f.Close() }()
+	data, err := io.ReadAll(io.LimitReader(f, maxInfoSize+1))
+	if err != nil {
+		return bundleInfo{}, err
+	}
+	if len(data) > maxInfoSize {
+		return bundleInfo{}, fmt.Errorf("%s is larger than %d bytes", path, maxInfoSize)
+	}
+	var info bundleInfo
+	if _, err := plist.Unmarshal(data, &info); err != nil {
+		return bundleInfo{}, fmt.Errorf("decode %s: %w", path, err)
+	}
+	return info, nil
 }

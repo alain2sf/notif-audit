@@ -232,5 +232,8 @@ func (item *Item) name() string {
 	if paths := item.located(); len(paths) > 0 {
 		return strings.TrimSuffix(filepath.Base(paths[0]), ".app")
 	}
+	if item.Location.PhoneName != "" {
+		return item.Location.PhoneName
+	}
 	return item.ID
 }

@@ -35,6 +35,7 @@ make help     # every target
 NOTIF_AUDIT_LIVE=1 go test -count=1 -run TestLive ./internal/...   # reads the live stores, never writes
                                        # internal/prune: changes copies of them in a temporary directory
 go test ./internal/ncprefs -run '^$' -fuzz FuzzParse -fuzztime 60s
+go test ./internal/locate -run '^$' -fuzz FuzzPhoneName -fuzztime 60s
 ```
 
 `make deps` (`go mod tidy`) is the only target that changes `go.mod` or `go.sum`.
@@ -111,7 +112,8 @@ nothing to remove.
   that match are older places of the same application.
 - **iPhone apps:** macOS forwards their notifications and keeps placeholder bundles in
   `~/Library/Daemon Containers/<uuid>/Data/Library/Caches/Placeholders-v6.noindex/`. They are not
-  installed on the Mac, and only this directory shows it. The place is undocumented: if Apple moves it,
+  installed on the Mac, and only this directory shows it. Their `Info.plist` gives the name to display
+  (`PhoneName`), which is never evidence. The place is undocumented: if Apple moves it,
   such apps look Missing again.
 - **Known blind spot:** macOS does not return apps on a disk that is not connected. If only the database
   knows such an app, it looks Missing. The report says so, and the user confirms every removal.
