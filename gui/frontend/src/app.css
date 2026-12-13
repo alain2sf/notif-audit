@@ -1,0 +1,99 @@
+/* Colours carry meaning only: red = missing or broken, amber = stale or
+   read-only, green = verified, grey = everything else. */
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1d1d1f, #f5f5f7);
+  --muted: light-dark(#5f5f65, #a1a1a6);
+  --pane: light-dark(#ffffff, #1e1e20);
+  --panel: light-dark(#f7f7f9, #252528);
+  --line: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
+  --hover: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07));
+  --accent: light-dark(#0a66d8, #3b8eff);
+  --on-accent: #ffffff;
+  --red: light-dark(#b3261e, #ff8a80);
+  --red-bg: light-dark(#fdeceb, #4a1f1d);
+  --amber: light-dark(#8a5300, #ffc46b);
+  --amber-bg: light-dark(#fff3dc, #46330f);
+  --green: light-dark(#1c7a34, #7fdd95);
+  --green-bg: light-dark(#e5f6e9, #173a20);
+  --grey-bg: light-dark(#ececef, #39393d);
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: transparent;
+  overflow: hidden;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+}
+
+.selectable {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.button {
+  padding: 5px 14px;
+  border-radius: 7px;
+  background: var(--grey-bg);
+}
+
+.button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button:disabled {
+  opacity: 0.5;
+}
+
+.drag {
+  --wails-draggable: drag;
+}
+
+.drag button,
+.drag input {
+  --wails-draggable: no-drag;
+}

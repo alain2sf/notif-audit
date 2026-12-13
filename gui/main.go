@@ -1,16 +1,20 @@
 // Command gui is the macOS window of notif-audit.
-//
-// For now it only proves the technical base: the window style, the bindings,
-// the shared packages and Full Disk Access.
 package main
 
 import (
+	"context"
 	"embed"
+	"flag"
 	"fmt"
 	"io/fs"
 	"os"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/alain2sf/notif-audit/gui/internal/service"
+	"github.com/alain2sf/notif-audit/internal/locate"
+	"github.com/alain2sf/notif-audit/internal/prune"
 )
 
 //go:embed all:frontend/dist
@@ -32,7 +36,32 @@ func main() {
 }
 
 func run() error {
+	var stores prune.Stores
+	flag.StringVar(&stores.Preferences, "ncprefs", "", "a property list `file` instead of the live preferences")
+	flag.StringVar(&stores.Database, "db", "", "another copy of the usernoted database, a `file`")
+	flag.StringVar(&stores.BackupDir, "backup-dir", "", "the `directory` for backups")
+	flag.Parse()
+	// The window is for changes too, so it never mixes a copy and a live store.
+	if err := stores.CheckChange(); err != nil {
+		return err
+	}
+	if err := checkMode(stores); err != nil {
+		return err
+	}
+
 	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	build, err := prune.MacOSBuild(context.Background())
+	if err != nil {
+		return err
+	}
+	locator := locate.New(locate.Exec, home)
+	system, err := prune.NewSystem(prune.Host{
+		Home: home, Build: build, Version: Version, Locator: locator,
+		Restart: prune.RestartServices, Settle: 10 * time.Second,
+	}, stores)
 	if err != nil {
 		return err
 	}
@@ -40,25 +69,43 @@ func run() error {
 	if err != nil {
 		return err
 	}
+
 	app := application.New(application.Options{
-		Name:           appName,
-		Services:       []application.Service{application.NewService(&Service{home: home})},
+		Name: appName,
+		Services: []application.Service{
+			application.NewService(service.New(system, !stores.Live(), locator.Icons)),
+		},
 		Assets:         application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
-		SingleInstance: &application.SingleInstanceOptions{UniqueID: bundleID},
+		SingleInstance: singleInstance(stores),
 		Mac:            application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
+	app.Menu.SetApplicationMenu(newMenu(app))
+	title := appName
+	if !stores.Live() {
+		title += " — test copies"
+	}
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:     appName,
-		Width:     1080,
-		Height:    680,
-		MinWidth:  860,
-		MinHeight: 480,
-		URL:       "/",
+		Title:                      title,
+		Width:                      1120,
+		Height:                     720,
+		MinWidth:                   900,
+		MinHeight:                  520,
+		URL:                        "/",
+		DefaultContextMenuDisabled: true,
 		Mac: application.MacWindow{
-			Backdrop:                application.MacBackdropTranslucent,
-			TitleBar:                application.MacTitleBarHiddenInset,
-			InvisibleTitleBarHeight: 50,
+			Backdrop: application.MacBackdropTranslucent,
+			TitleBar: application.MacTitleBarHiddenInset,
 		},
 	})
 	return app.Run()
+}
+
+// singleInstance keeps a second window away from the same stores. A window on
+// test copies can run next to the real one.
+func singleInstance(stores prune.Stores) *application.SingleInstanceOptions {
+	id := bundleID
+	if !stores.Live() {
+		id += ".copies"
+	}
+	return &application.SingleInstanceOptions{UniqueID: id}
 }

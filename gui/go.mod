@@ -5,6 +5,7 @@ go 1.27.3
 require (
 	github.com/alain2sf/notif-audit v0.0.0
 	github.com/wailsapp/wails/v3 v3.1.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
@@ -147,7 +148,6 @@ require (
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
-	modernc.org/sqlite v1.64.0 // indirect
 	mvdan.cc/sh/v3 v3.12.0 // indirect
 )
 
