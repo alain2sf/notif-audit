@@ -2,8 +2,9 @@
   import AppIcon from "./AppIcon.svelte";
   import type { Item } from "./api";
   import Pill from "./Pill.svelte";
+  import Splitter from "./Splitter.svelte";
 
-  let { item, icon }: { item: Item; icon?: string } = $props();
+  let { item, icon, width = $bindable() }: { item: Item; icon?: string; width: number } = $props();
 
   const marks: Record<string, [string, string]> = {
     present: ["✓", "found"],
@@ -14,6 +15,8 @@
 </script>
 
 <aside aria-label="Details">
+  <Splitter bind:width />
+  <div class="content">
   <header>
     <AppIcon name={item.name} {icon} large />
     <div>
@@ -53,14 +56,21 @@
   {:else}
     <p>Nothing to remove here.</p>
   {/if}
+  </div>
 </aside>
 
 <style>
   aside {
-    overflow-y: auto;
-    padding: 64px 20px 20px;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
     border-left: 1px solid var(--line);
     background: var(--panel);
+  }
+  .content {
+    height: 100%;
+    overflow-y: auto;
+    padding: 64px 20px 20px;
     overflow-wrap: anywhere;
   }
   header {

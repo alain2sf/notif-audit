@@ -1,5 +1,6 @@
 /* Colours carry meaning only: red = missing or broken, amber = stale or
-   read-only, green = verified, grey = everything else. */
+   read-only, green = fine, the others = why an entry is left alone. The words
+   always say the same. */
 :root {
   color-scheme: light dark;
   --text: light-dark(#1d1d1f, #f5f5f7);
@@ -16,6 +17,14 @@
   --amber-bg: light-dark(#fff3dc, #46330f);
   --green: light-dark(#1c7a34, #7fdd95);
   --green-bg: light-dark(#e5f6e9, #173a20);
+  --system: #ffffff;
+  --system-bg: light-dark(#2f6b45, #24553a);
+  --cyan: light-dark(#0b6477, #7fdcee);
+  --cyan-bg: light-dark(#dcf4f9, #143c46);
+  --violet: light-dark(#5b3fa8, #c3b1ff);
+  --violet-bg: light-dark(#eee9fb, #35294f);
+  --blue: light-dark(#1f5fa8, #9cc6ff);
+  --blue-bg: light-dark(#e4effc, #1d3555);
   --grey-bg: light-dark(#ececef, #39393d);
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
   font: 13px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;

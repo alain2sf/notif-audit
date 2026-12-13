@@ -47,6 +47,19 @@ func fakeIcons(_ context.Context, paths []string) ([][]byte, error) {
 // newService works on copies of the invented stores.
 func newService(t *testing.T, build string) (*service.Service, prune.Stores) {
 	t.Helper()
+	return newServiceWith(t, build, func(service.Step) {})
+}
+
+// newServiceWithSteps also returns the ids of the steps of each change.
+func newServiceWithSteps(t *testing.T, build string) (*service.Service, prune.Stores, *[]string) {
+	t.Helper()
+	var steps []string
+	s, stores := newServiceWith(t, build, func(step service.Step) { steps = append(steps, step.ID) })
+	return s, stores, &steps
+}
+
+func newServiceWith(t *testing.T, build string, progress func(service.Step)) (*service.Service, prune.Stores) {
+	t.Helper()
 	dir := t.TempDir()
 	stores := prune.Stores{
 		Preferences: filepath.Join(dir, "prefs.plist"), Database: filepath.Join(dir, "db"), BackupDir: filepath.Join(dir, "backups"),
@@ -79,7 +92,7 @@ func newService(t *testing.T, build string) (*service.Service, prune.Stores) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return service.New(system, true, fakeIcons), stores
+	return service.New(system, true, fakeIcons, progress), stores
 }
 
 func find(t *testing.T, scan *service.Scan, id string) service.Item {

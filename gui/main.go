@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/alain2sf/notif-audit/gui/internal/service"
 	"github.com/alain2sf/notif-audit/internal/locate"
@@ -70,11 +71,22 @@ func run() error {
 		return err
 	}
 
-	app := application.New(application.Options{
-		Name: appName,
-		Services: []application.Service{
-			application.NewService(service.New(system, !stores.Live(), locator.Icons)),
-		},
+	var app *application.App
+	svc := service.New(system, !stores.Live(), locator.Icons, func(step service.Step) {
+		app.Event.Emit(eventStep, step)
+	})
+	// A change must not be cut off: it finishes or puts everything back.
+	mayClose := func() bool {
+		if !service.Busy(svc) {
+			return true
+		}
+		app.Event.Emit(eventStillBusy)
+		return false
+	}
+	app = application.New(application.Options{
+		Name:           appName,
+		Services:       []application.Service{application.NewService(svc)},
+		ShouldQuit:     mayClose,
 		Assets:         application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		SingleInstance: singleInstance(stores),
 		Mac:            application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
@@ -84,7 +96,7 @@ func run() error {
 	if !stores.Live() {
 		title += " — test copies"
 	}
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:                      title,
 		Width:                      1120,
 		Height:                     720,
@@ -96,6 +108,11 @@ func run() error {
 			Backdrop: application.MacBackdropTranslucent,
 			TitleBar: application.MacTitleBarHiddenInset,
 		},
+	})
+	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if !mayClose() {
+			e.Cancel()
+		}
 	})
 	return app.Run()
 }

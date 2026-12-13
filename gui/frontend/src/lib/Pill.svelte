@@ -23,4 +23,24 @@
     color: var(--amber);
     background: var(--amber-bg);
   }
+  .ok {
+    color: var(--green);
+    background: var(--green-bg);
+  }
+  .system {
+    color: var(--system);
+    background: var(--system-bg);
+  }
+  .helper {
+    color: var(--cyan);
+    background: var(--cyan-bg);
+  }
+  .iphone {
+    color: var(--violet);
+    background: var(--violet-bg);
+  }
+  .moved {
+    color: var(--blue);
+    background: var(--blue-bg);
+  }
 </style>

@@ -2,7 +2,7 @@
   import type { Scan } from "./api";
   import { problems, views, type Filter } from "./filters";
 
-  let { scan, filter = $bindable() }: { scan?: Scan; filter: Filter } = $props();
+  let { scan, filter = $bindable(), onundo }: { scan?: Scan; filter: Filter; onundo?: () => void } = $props();
 
   const count = (f: Filter) => scan?.items.filter(f.matches).length ?? 0;
 </script>
@@ -27,6 +27,7 @@
     </ul>
   {/if}
 
+  {#if onundo}<button class="undo" onclick={onundo}>Undo last removal…</button>{/if}
   {#if scan}
     {@const verified = scan.readOnly.length === 0}
     <section class="card" class:verified aria-label="Safety status">
@@ -76,6 +77,13 @@
   .count {
     font-variant-numeric: tabular-nums;
     opacity: 0.75;
+  }
+  .undo {
+    margin-top: auto;
+    color: var(--muted);
+  }
+  .undo + .card {
+    margin-top: 0;
   }
   .card {
     margin-top: auto;

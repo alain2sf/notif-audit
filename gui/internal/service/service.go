@@ -15,10 +15,11 @@ import (
 	"github.com/alain2sf/notif-audit/internal/audit"
 	"github.com/alain2sf/notif-audit/internal/locate"
 	"github.com/alain2sf/notif-audit/internal/prune"
+	"github.com/alain2sf/notif-audit/internal/view"
 )
 
 // ErrOldScan means that the interface refers to a scan that is not the last one.
-var ErrOldScan = errors.New("the list was refreshed meanwhile, try again")
+var ErrOldScan = errors.New("this list is out of date: choose Rescan, then try again")
 
 // Icons returns the icons of applications as PNG, in the order of the paths.
 type Icons func(ctx context.Context, paths []string) ([][]byte, error)
@@ -29,25 +30,47 @@ type Service struct {
 	copies bool
 	icons  Icons
 
-	mu     sync.Mutex // guards the fields below
-	scanID int
-	report *audit.Report
+	mu       sync.Mutex // guards the fields below
+	busy     bool       // a change is running
+	scanID   int
+	report   *audit.Report // of the last scan; nil after a change
+	reviews  int
+	review   *review // nil once applied
+	removals int
+	last     *lastRemoval
 }
 
-// New returns a service for a system. copies tells whether its stores are
-// copies, which the interface shows.
-func New(system *prune.System, copies bool, icons Icons) *Service {
+// New returns a service for a system, whose Progress it takes over. copies
+// tells whether its stores are copies, which the interface shows. progress is
+// called for each step of a change.
+func New(system *prune.System, copies bool, icons Icons, progress func(Step)) *Service {
+	system.Progress = func(step prune.Step) {
+		progress(Step{ID: string(step.ID), Text: view.Printable(step.Text)})
+	}
 	return &Service{system: system, copies: copies, icons: icons}
+}
+
+// Busy tells whether a change is running, so that the application must not quit.
+func Busy(s *Service) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.busy
 }
 
 // Scan reads both stores and looks up every application. It changes nothing.
 func (s *Service) Scan(ctx context.Context) (*Scan, error) {
+	if Busy(s) {
+		return nil, ErrBusy
+	}
 	report, err := s.system.Audit(ctx)
 	if err != nil {
 		return nil, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.busy { // a change began meanwhile, so the report is already old
+		return nil, ErrBusy
+	}
 	s.scanID++
 	s.report = report
 	return newScan(s.scanID, s.copies, report), nil
