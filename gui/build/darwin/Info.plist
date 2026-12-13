@@ -5,6 +5,7 @@
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleName</key><string>Notif Audit</string>
 	<key>CFBundleExecutable</key><string>notif-audit-gui</string>
+	<key>CFBundleIconFile</key><string>icon</string>
 	<key>CFBundleIdentifier</key><string>io.github.alain2sf.notif-audit</string>
 	<key>CFBundleShortVersionString</key><string>0.1.0</string>
 	<key>CFBundleVersion</key><string>0.1.0</string>

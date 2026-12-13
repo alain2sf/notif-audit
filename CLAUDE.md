@@ -11,8 +11,8 @@ is **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
   no longer exists, and remove them safely.
 - **Kind:** command-line tool first, then a Wails GUI on the same packages.
 - **Go version:** 1.27.3 (see `go.mod`). Module path: `github.com/alain2sf/notif-audit`
-- **Documentation:** `docs/usage.md`, `docs/how-it-works.md`, `docs/development.md`, `docs/prune-design.md`.
-  Update them, and the README, in the same change as the behaviour they describe.
+- **Documentation:** `docs/usage.md`, `docs/how-it-works.md`, `docs/development.md`, `docs/prune-design.md`,
+  `docs/gui.md`. Update them, and the README, in the same change as the behaviour they describe.
 
 ## Status
 
@@ -24,7 +24,7 @@ is **public**: findings about the owner's Mac go in `CLAUDE.local.md` (git-ignor
 | `internal/audit` | report with what each removal would delete |
 | `internal/prune` | removal and undo. All live tests passed on 25G342, and a first real cleanup is done |
 | `cmd/notif-audit` | report as text or `--json`, `--prune`, `--undo` |
-| `gui/` | in progress, plan approved. Base proven: window style, bindings, signing, Full Disk Access |
+| `gui/` | complete. Removing and undoing tested through the interface on copies, never on the live stores |
 
 ## Commands
 
@@ -169,32 +169,24 @@ app needs Full Disk Access. Schema: `testdata/macos-26.7.3-25G342/usernoted-sche
 - **Never log or print:** push tokens, and notification contents (`record.data`). Layout errors name
   keys and types, not values.
 
-## GUI (agreed direction)
+## GUI
 
-- **Wails** calling the Go packages directly; Svelte with plain CSS variables, no component library.
-  Check the state of v2 and v3 before choosing. The owner installs the Wails tooling.
-- **Layout:** see-through title bar, three panes.
-  - **Sidebar:** filters "Needs attention" (default), "All entries", "Helpers"; counts for Missing app,
-    Stale source, Broken; a safety card: green "Formats verified · macOS <build>" or amber
-    "Read-only: <reason>". In read-only mode an explanation replaces the checkboxes and Apply.
-  - **List:** icon, name, bundle id or source in monospace, status pill, checkbox. Helpers are dimmed
-    and cannot be selected.
-  - **Detail:** the stores the entry is in, each check with a tick or cross (path, Spotlight, Launch
-    Services), and exactly what removal deletes, such as the number of stored notifications.
-- **Flow:** stage → review → apply → verify. The bottom bar shows "N changes staged" and "Review
-  changes". The review sheet lists removals in plain words, the backup location and one Apply button.
-  The results view shows each step, with "Undo last change".
-- **Look:** close to native. System font, automatic light/dark, rounded pills. Red = missing or broken,
-  amber = stale source, grey = helper or OK; colour only for meaning.
-- **Keyboard:** ⌘R rescan, ⌘F search, Space toggles a row, ⌘⏎ opens review.
-- **Icons:** PNG, through the same `osascript`/`NSWorkspace` call.
+Use, build and development rules are in `docs/gui.md`.
+
+- **Wails v3.1.0**, pinned in `gui/go.mod` and run with `go tool wails3`. Our own `gui/Makefile`, not the Wails Taskfile.
+  Svelte 5, TypeScript and plain CSS, no component library. The owner runs npm.
+- **Logic stays in Go.** `gui/internal/service` is thin: it calls `internal/audit` and `internal/prune`.
+- **Colours** carry meaning only, and the words always say the same. Chosen by the owner: System pale orange, Helper cyan, OK
+  pale green. Stale source is a strong amber, so that it stands out from System.
+- **Testing in a browser:** use a fresh browser profile for each run. A reused one reopens old tabs, which scan again and make
+  the list of the test out of date.
 
 ## Next steps
 
-1. GUI.
+Nothing is planned. Ideas: support for other macOS builds, notarised downloads, removing old backups.
 
-**Never run `--prune` or `--undo` on the live stores without the owner's explicit yes for that run.** For
-tests, use copies with `--ncprefs`, `--db` and `--backup-dir`.
+**Never run `--prune` or `--undo` on the live stores without the owner's explicit yes for that run**, nor a
+change in the application. For tests, use copies with `--ncprefs`, `--db` and `--backup-dir`, or `make -C gui demo`.
 
 ## Deliberate exceptions to the shared rules
 

@@ -10,6 +10,7 @@
   --line: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
   --hover: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07));
   --accent: light-dark(#0a66d8, #3b8eff);
+  --accent-text: light-dark(#0a56b5, #8fc0ff);
   --on-accent: #ffffff;
   --red: light-dark(#b3261e, #ff8a80);
   --red-bg: light-dark(#fdeceb, #4a1f1d);
@@ -17,8 +18,10 @@
   --amber-bg: light-dark(#fff3dc, #46330f);
   --green: light-dark(#1c7a34, #7fdd95);
   --green-bg: light-dark(#e5f6e9, #173a20);
-  --system: #ffffff;
-  --system-bg: light-dark(#2f6b45, #24553a);
+  --stale: light-dark(#3d2500, #2b1a00);
+  --stale-bg: light-dark(#ffb52e, #f0a52a);
+  --orange: light-dark(#96461a, #f5b48e);
+  --orange-bg: light-dark(#fdeadf, #4a2c1c);
   --cyan: light-dark(#0b6477, #7fdcee);
   --cyan-bg: light-dark(#dcf4f9, #143c46);
   --violet: light-dark(#5b3fa8, #c3b1ff);

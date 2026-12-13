@@ -2,7 +2,8 @@
 
 ## Build and test
 
-You need macOS and Go 1.27.3 or newer.
+You need macOS and Go 1.27.3 or newer. The application in `gui/` is a module of its own, see
+[The application](gui.md).
 
 ```bash
 make check    # must pass before every commit: go.mod tidy, gofmt, vet, build, tests with -race
@@ -40,7 +41,7 @@ Two ideas hold it together:
 
 - **Types carry the safety.** Removing is a method of `Verified`, and only a successful format check makes a
   `Verified`. Deleting from the database also needs a `Backup`. Code that skips a check does not compile.
-- **No cgo.** The tool is pure Go. Dependencies are `howett.net/plist` and `modernc.org/sqlite`, with what they
+- **No cgo.** The command is pure Go; only the application in `gui/` needs cgo. Dependencies are `howett.net/plist` and `modernc.org/sqlite`, with what they
   require. Please open an issue before you add another.
 
 ## Rules for changes

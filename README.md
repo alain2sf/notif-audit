@@ -2,8 +2,9 @@
 
 > Finds macOS notification entries whose app or tool no longer exists, and removes the ones you choose.
 
-macOS keeps the notification settings of apps after you uninstall them. This command-line tool finds those
-leftovers, shows the evidence for each one, and can remove them and put them back.
+macOS keeps the notification settings of apps after you uninstall them. This tool finds those leftovers,
+shows the evidence for each one, and can remove them and put them back. It comes as a command and as a macOS
+application.
 
 This is housekeeping of stored data. System Settings may already hide the entries of missing apps, so do not
 expect the list you see there to change.
@@ -12,7 +13,8 @@ expect the list you see there to change.
 
 The tool works, but removing and undoing were tested live on **one Mac, with macOS 26.7.3 (build 25G342)**.
 Apple does not document these formats, so on **any other build the tool only reports** and refuses to change
-anything. [Adding a build](docs/development.md#add-a-macos-build) is possible. A graphical interface is planned.
+anything. [Adding a build](docs/development.md#add-a-macos-build) is possible.
+The application uses the same code; its changes were tested on copies only.
 
 Use it at your own risk.
 
@@ -60,6 +62,8 @@ make build        # creates bin/notif-audit
 Give your terminal **Full Disk Access** in System Settings → Privacy & Security, then restart the terminal.
 Without it, the notification database cannot be read. The tool never needs `sudo`.
 
+For the application, see [docs/gui.md](docs/gui.md).
+
 ## Use
 
 ```bash
@@ -85,6 +89,7 @@ backup of both stores first, and checks the result afterwards.
 | Document | Content |
 |---|---|
 | [Usage](docs/usage.md) | every option, what each status means, backups, undo, problems |
+| [The application](docs/gui.md) | using and building the macOS window, its signature, developing it |
 | [How it works](docs/how-it-works.md) | where macOS keeps the data, how a missing app is recognised, safety checks, limits |
 | [Development](docs/development.md) | building, testing, packages, adding a macOS build |
 | [Design of `--prune` and `--undo`](docs/prune-design.md) | decisions, failure handling, live test results |

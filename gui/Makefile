@@ -60,6 +60,7 @@ app: build
 	mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
 	cp $(BUILD_DIR)/$(BINARY) "$(APP)/Contents/MacOS/"
 	cp build/darwin/Info.plist "$(APP)/Contents/"
+	cp build/darwin/icon.icns "$(APP)/Contents/Resources/"
 	codesign --force --options runtime --sign "$(IDENTITY)" "$(APP)"
 	codesign --verify --strict "$(APP)"
 	@codesign --display --requirements - "$(APP)" 2>&1 | grep designated

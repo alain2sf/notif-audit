@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- The source of build/darwin/icon.icns, see docs/gui.md. A bell, as for
+       notifications, whose dashed outline stands for an app that is gone. -->
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b8df8" />
+      <stop offset="1" stop-color="#2a4fc4" />
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#back)" />
+  <g fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <path
+      stroke-dasharray="64 54"
+      d="M512 262c-104 0-172 78-172 180v112c0 36-14 62-42 92-14 16-6 42 18 42h392c24 0 32-26 18-42-28-30-42-56-42-92V442c0-102-68-180-172-180z"
+    />
+    <path d="M452 752c10 34 34 52 60 52s50-18 60-52" />
+    <path d="M512 262v-34" />
+  </g>
+  <circle cx="724" cy="704" r="112" fill="#2fb457" stroke="#2f55cb" stroke-width="28" />
+  <path d="M672 706l38 38 66-76" fill="none" stroke="#fff" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

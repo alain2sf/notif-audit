@@ -27,7 +27,7 @@
     </ul>
   {/if}
 
-  {#if onundo}<button class="undo" onclick={onundo}>Undo last removal…</button>{/if}
+  {#if onundo}<button class="undo" onclick={onundo}><span aria-hidden="true">↩</span> Undo last removal…</button>{/if}
   {#if scan}
     {@const verified = scan.readOnly.length === 0}
     <section class="card" class:verified aria-label="Safety status">
@@ -79,11 +79,19 @@
     opacity: 0.75;
   }
   .undo {
+    justify-content: center;
+    gap: 6px;
     margin-top: auto;
-    color: var(--muted);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    font-weight: 600;
+    color: var(--accent-text);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .undo:hover {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
   }
   .undo + .card {
-    margin-top: 0;
+    margin-top: 4px;
   }
   .card {
     margin-top: auto;

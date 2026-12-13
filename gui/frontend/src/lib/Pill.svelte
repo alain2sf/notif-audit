@@ -20,16 +20,16 @@
     background: var(--red-bg);
   }
   .stale-source {
-    color: var(--amber);
-    background: var(--amber-bg);
+    color: var(--stale);
+    background: var(--stale-bg);
   }
   .ok {
     color: var(--green);
     background: var(--green-bg);
   }
   .system {
-    color: var(--system);
-    background: var(--system-bg);
+    color: var(--orange);
+    background: var(--orange-bg);
   }
   .helper {
     color: var(--cyan);
