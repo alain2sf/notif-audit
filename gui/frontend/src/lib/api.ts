@@ -42,6 +42,7 @@ export async function undo(removalId: number): Promise<Outcome> {
 }
 
 export const openPrivacySettings = service.OpenPrivacySettings;
+export const openNotificationSettings = service.OpenNotificationSettings;
 export const showBackups = service.ShowBackups;
 
 /** Each calls back on an event, and returns a function to stop. */
@@ -49,6 +50,7 @@ export const onRescan = (run: () => void) => Events.On("menu:rescan", run);
 export const onFind = (run: () => void) => Events.On("menu:find", run);
 export const onReview = (run: () => void) => Events.On("menu:review", run);
 export const onUndo = (run: () => void) => Events.On("menu:undo", run);
+export const onSettings = (run: () => void) => Events.On("menu:settings", run);
 export const onStep = (run: (step: Step) => void) => Events.On("change:step", (event) => run(event.data));
 export const onStillBusy = (run: () => void) => Events.On("change:busy", run);
 

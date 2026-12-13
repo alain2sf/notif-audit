@@ -92,12 +92,19 @@ Type yes to remove them: yes
 
 ## Undo
 
-`notif-audit --undo` shows the last removal and puts it back after you type `yes`.
+`notif-audit --undo` shows the last removal and puts it back after you type `yes`. **Undo last removal…** in
+[the application](gui.md) does the same. Both use the [backup](#backups) of that removal, in
+`~/Library/Application Support/notif-audit/backups`.
 
-- It puts back **everything** that this removal deleted, not single entries.
-- It keeps what changed since: newer notifications, and settings of other apps. Entries that returned by
-  themselves are left alone and listed.
-- Only the **last** removal can be undone, once.
+- **It picks the last removal made on these same stores**, not simply the newest folder. An undo makes a backup too,
+  and that one is never picked.
+- **It does not restore the whole backup.** It puts back everything that this removal deleted, not single entries, and
+  keeps what changed since: newer notifications, and settings of other apps. Entries that returned by themselves are
+  left alone and listed.
+- **It goes back one step only.** Once that removal is undone, it does not move on to an older one.
+- **It needs the folder of that removal.** If you delete the folder, that removal can no longer be undone, and an
+  older removal whose folder is still there would be offered instead.
+- **Copies have their own backups.** `make demo` keeps them in `gui/bin/demo/backups` and never touches the real ones.
 - If macOS has used one of the internal numbers again, the undo stops and changes nothing.
 
 ## Backups
@@ -111,7 +118,7 @@ the time in UTC:
 | `usernoted.db` | the complete notification database, **with the text of stored notifications** |
 | `manifest.json` | what was removed, and whether it was undone |
 
-Nothing deletes them automatically. `--undo` needs the folder of the last removal. Delete older ones when you no
+Nothing deletes them automatically. [Undo](#undo) needs the folder of the last removal. Delete older ones when you no
 longer want them.
 
 ### Restore the preferences by hand

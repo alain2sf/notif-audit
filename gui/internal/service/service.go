@@ -115,8 +115,18 @@ func (s *Service) LoadIcons(ctx context.Context, scanID int) (map[string]string,
 // OpenPrivacySettings opens the place in System Settings where Full Disk
 // Access is granted.
 func (s *Service) OpenPrivacySettings(ctx context.Context) error {
-	const url = "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
-	if err := exec.CommandContext(ctx, "/usr/bin/open", url).Run(); err != nil {
+	return openSettings(ctx, "com.apple.preference.security?Privacy_AllFiles")
+}
+
+// OpenNotificationSettings opens System Settings → Notifications.
+func (s *Service) OpenNotificationSettings(ctx context.Context) error {
+	return openSettings(ctx, "com.apple.Notifications-Settings.extension")
+}
+
+// openSettings opens a page of System Settings. Apple does not document the
+// names of the pages. These were checked on macOS 26.7.3.
+func openSettings(ctx context.Context, page string) error {
+	if err := exec.CommandContext(ctx, "/usr/bin/open", "x-apple.systempreferences:"+page).Run(); err != nil { // #nosec G204 -- fixed program and pages, no shell
 		return fmt.Errorf("open System Settings: %w", err)
 	}
 	return nil

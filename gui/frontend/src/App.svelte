@@ -86,6 +86,15 @@
     }
   }
 
+  async function openSettings() {
+    problem = "";
+    try {
+      await api.openNotificationSettings();
+    } catch (e) {
+      problem = message(e);
+    }
+  }
+
   async function confirm() {
     if (change?.phase !== "ask") return;
     const asked = change;
@@ -114,6 +123,7 @@
       api.onFind(() => searchField?.select()),
       api.onReview(startReview),
       api.onUndo(startUndo),
+      api.onSettings(openSettings),
       api.onStep((step) => (steps = [...steps, step])),
       api.onStillBusy(() => (stillBusy = true)),
     ];
@@ -123,7 +133,7 @@
 </script>
 
 <div class="window" class:detail={item} style:--detail="{detailWidth}px">
-  <Sidebar {scan} bind:filter onundo={canUndo ? startUndo : undefined} />
+  <Sidebar {scan} bind:filter onsettings={openSettings} onundo={canUndo ? startUndo : undefined} />
 
   <main>
     <header class="drag">

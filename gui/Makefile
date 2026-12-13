@@ -3,6 +3,9 @@
 # 'make help' lists the targets: a '## ' comment line directly above a target
 # is its help text. Nothing is ever installed: npm is run by hand, see
 # docs/gui.md. The Wails command is the version pinned in go.mod.
+#
+# Optional tools, installed and updated separately: staticcheck, gosec and
+# govulncheck, as in the Makefile of the command-line tool.
 
 SHELL := /bin/bash
 
@@ -25,7 +28,15 @@ export CGO_ENABLED := 1
 export CGO_CFLAGS  := -mmacosx-version-min=26.0
 export CGO_LDFLAGS := -mmacosx-version-min=26.0
 
-.PHONY: all check bindings frontend build app demo preview clean help
+# Extra gosec flags, as in the Makefile of the command-line tool
+GOSEC_FLAGS =
+
+# $(call require_tool,<command>,<go install path>)
+# Recipe line that stops when <command> is missing. Nothing is installed.
+require_tool = @command -v $(1) >/dev/null 2>&1 || { \
+	echo "[-] $(1) not found ($(2)). Not installed by this Makefile."; exit 1; }
+
+.PHONY: all check staticcheck gosec vulncheck bindings frontend build app demo preview clean help
 
 ## Default target: the signed application
 all: app
@@ -48,6 +59,23 @@ check: frontend
 	go vet -tags server ./...
 	go test -race -count=1 ./...
 	@echo "[✓] make check passed"
+
+# These three need frontend/dist, which the program embeds.
+## Run staticcheck (rebuild it with go install after upgrading Go)
+staticcheck: frontend
+	$(call require_tool,staticcheck,honnef.co/go/tools/cmd/staticcheck)
+	staticcheck ./...
+	staticcheck -tags server ./...
+
+## Scan the code for security problems (CWE-mapped rules, review each finding)
+gosec: frontend
+	$(call require_tool,gosec,github.com/securego/gosec/v2/cmd/gosec)
+	gosec $(GOSEC_FLAGS) ./...
+
+## Scan code and dependencies for known vulnerabilities (needs network)
+vulncheck: frontend
+	$(call require_tool,govulncheck,golang.org/x/vuln/cmd/govulncheck)
+	govulncheck ./...
 
 ## Compile the program, without a bundle
 build: frontend

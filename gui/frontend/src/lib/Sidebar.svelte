@@ -2,7 +2,12 @@
   import type { Scan } from "./api";
   import { problems, views, type Filter } from "./filters";
 
-  let { scan, filter = $bindable(), onundo }: { scan?: Scan; filter: Filter; onundo?: () => void } = $props();
+  let {
+    scan,
+    filter = $bindable(),
+    onsettings,
+    onundo,
+  }: { scan?: Scan; filter: Filter; onsettings: () => void; onundo?: () => void } = $props();
 
   const count = (f: Filter) => scan?.items.filter(f.matches).length ?? 0;
 </script>
@@ -27,6 +32,7 @@
     </ul>
   {/if}
 
+  <button class="settings" onclick={onsettings}>Notification Settings…</button>
   {#if onundo}<button class="undo" onclick={onundo}><span aria-hidden="true">↩</span> Undo last removal…</button>{/if}
   {#if scan}
     {@const verified = scan.readOnly.length === 0}
@@ -78,10 +84,16 @@
     font-variant-numeric: tabular-nums;
     opacity: 0.75;
   }
+  .settings,
   .undo {
     justify-content: center;
     gap: 6px;
+  }
+  .settings {
     margin-top: auto;
+    background: var(--grey-bg);
+  }
+  .undo {
     border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
     font-weight: 600;
     color: var(--accent-text);
@@ -90,11 +102,8 @@
   .undo:hover {
     background: color-mix(in srgb, var(--accent) 24%, transparent);
   }
-  .undo + .card {
-    margin-top: 4px;
-  }
   .card {
-    margin-top: auto;
+    margin-top: 4px;
     max-height: 45%;
     overflow-y: auto;
     padding: 10px 12px;

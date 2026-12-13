@@ -15,7 +15,12 @@ There is no download. You build it yourself, as below.
 
 To remove entries, tick them and choose **Review changes**. Nothing is changed until you choose **Remove** in the review.
 The steps and the result are shown, and **Undo…** puts everything back. Later, use **Undo last removal…** in the
-sidebar or in the List menu. It undoes the last removal only, also one made with the command line.
+sidebar or in the List menu. It undoes the last removal only, also one made with the command line. See
+[Undo](usage.md#undo) for what it puts back and which backup it uses.
+
+**Notification Settings…**, in the sidebar and in the List menu, opens System Settings → Notifications. That page does
+not list everything that the application finds: entries of missing apps may be hidden there. Apple does not document the
+link to the page, so another macOS version may open System Settings somewhere else.
 
 While a change runs, the application does not quit: the change finishes or is put back.
 
@@ -84,6 +89,7 @@ is not installed: `go tool wails3` runs the version named in `gui/go.mod` from G
 
 ```bash
 make check     # types, formatting, vet, build, tests with -race
+make staticcheck gosec vulncheck   # these need the tools installed, and vulncheck needs the network
 make demo      # open the application on fresh copies of two stores
 make preview ARGS="--ncprefs … --db … --backup-dir …"   # the interface in a browser, on copies
 ```
